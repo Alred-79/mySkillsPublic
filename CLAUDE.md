@@ -81,6 +81,11 @@ Absorbing that work defeats the delegation and floods the very context you were 
 Instead, from its partial output and the files it left, capture what it completed and what remains, then spawn a fresh continuation subagent to finish the rest, seeded with that handoff.
 The continuation takes over from the one that ran out, and the orchestrator stays a thin coordinator that holds handoffs, never the raw work.
 
+Scope each subagent task to a context budget for its tier, about 50k tokens for Haiku, 100k for Sonnet, and 150k for Opus, and use the worker-haiku, worker-sonnet, and worker-opus agents in agents/ for general work.
+Tell every subagent to keep its final return under about 2k tokens, and to stop near 90 percent of its budget with a handoff covering the goal, what is done, what remains, key file paths, decisions made, and the next step.
+The continuation is always the same tier as the one that ran out, and a chain stops after two handoffs so I can decide what happens next.
+Claude Code has no per subagent token cap, so these budgets are advisory, and the orchestrator enforces them by scoping tasks tightly and reading each report.
+
 ## Specs and architecture
 
 When specs are changed with architectural differences, write comments in them explaining why a change was made.
