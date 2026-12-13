@@ -204,7 +204,7 @@ def main():
         shutil.rmtree(path(args.name))
     elif args.cmd == 'retry':
         job = load(args.name)
-        job.update(status='waiting', attempts=0)
+        job.update(status='waiting', attempts=0, continues=0)
         save(job)
     else:
         tick()
