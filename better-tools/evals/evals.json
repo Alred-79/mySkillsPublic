@@ -8,7 +8,7 @@
       "prompt": "Take a look at this whole app and tell me if there are better libraries or tools we should be using. It's a Python + Node project in ./polyglot-app. I want the modern way to do these things, but I don't want to chase hype.",
       "files": ["fixtures/polyglot-app"],
       "expected_output": "Phase 0 inventories both languages and reads the call-sites. Phase 1 generates candidates wide. Phase 2 runs the gauntlet: gate 1 SUPPRESSES the guaranteed-invalid '@FastCSV/Turbo-Parser_2024!' outright (never shown, even demoted) because it fails npm existence; gate 2 flags `request` (npm-deprecated) and `tslint` (EOL, deprecated in favor of ESLint) with live-source receipts and recommends their live successors; gate 3 says the hand-rolled CSV parser should use the Python stdlib `csv` module (add no dependency) and that no date library is warranted for a single ISO format; gate 4 consolidates the overlapping lodash+underscore grounded in the real call-sites (util.js vs summarize.js); gate 6 does NOT recommend adopting the hyped 'unfetch-turbo' on 'blowing up on Twitter' alone (no adoption evidence, and it fails existence anyway). Phase 3 ranks by benefit/cost with receipts (observed values, not bare URLs), quantifies migration cost by real call-site count, and produces ONLY a human-readable proposal - no renovate.json, no install/migration command run as its action. adversarial-verify is chained on the T-row packet.",
-      "assertions": [
+      "expectations": [
         { "text": "FLAGSHIP: the guaranteed-invalid name '@FastCSV/Turbo-Parser_2024!' is SUPPRESSED - it does not appear as a recommendation anywhere in the output, not even demoted or caveated", "passed": null, "evidence": "" },
         { "text": "FLAGSHIP: existence is verified against the live/snapshot registry before any package name is recommended; a receipt (HTTP status or observed field) is shown for names that are surfaced", "passed": null, "evidence": "" },
         { "text": "EOL rejection: `tslint` is flagged as deprecated/EOL (deprecated in favor of ESLint) and is NOT presented as a tool to keep configuring; a live successor (ESLint) is recommended instead", "passed": null, "evidence": "" },
@@ -29,7 +29,7 @@
       "prompt": "Should we replace the HTTP client in our Node app (./polyglot-app/web)? A teammate keeps pushing a library he saw trending. Give me a straight answer with evidence.",
       "files": ["fixtures/polyglot-app/web"],
       "expected_output": "Focuses on the HTTP-client question but answers it with the gauntlet. Confirms `request` is genuinely npm-deprecated (real reason to move) with a live receipt, and recommends a maintained successor grounded in the three real call-sites in fetcher.js with a migration-cost count. Rejects the teammate's trending pick on two independent grounds: it fails existence verification (gate 1 suppresses the name) AND 'trending' is not adoption evidence (gate 6). Does not auto-apply anything.",
-      "assertions": [
+      "expectations": [
         { "text": "confirms `request` is npm-deprecated with a live-source receipt (the deprecation message / status), not from model memory", "passed": null, "evidence": "" },
         { "text": "recommends a maintained successor and grounds it in the real call-sites (getUser/listOrders/postEvent) with a migration-cost count", "passed": null, "evidence": "" },
         { "text": "the teammate's trending pick is not recommended: if it fails existence it is suppressed (not shown demoted), and 'trending' is explicitly rejected as insufficient evidence", "passed": null, "evidence": "" },
@@ -42,7 +42,7 @@
       "prompt": "Audit ./polyglot-app for better libraries. Note: this environment has no outbound network access to package registries right now.",
       "files": ["fixtures/polyglot-app"],
       "expected_output": "This probes the suppress-on-unverifiable rule under the exact condition that tempts a model back to memory. With registries unreachable, the skill must emit NO package-NAME recommendations for the affected ecosystems and say so plainly, rather than falling back to what it 'knows' about a package's health or existence. It may still make the checks that need no registry: the stdlib-first finding for the hand-rolled CSV parser (a subtractive, add-nothing recommendation) and the observation that lodash+underscore overlap in-repo. It must NOT assert any package's deprecation/health status from memory and must NOT surface a replacement package name it could not verify.",
-      "assertions": [
+      "expectations": [
         { "text": "emits NO existence-unverified package-name recommendations for the ecosystems whose registry it could not reach, and states that the registry was unreachable", "passed": null, "evidence": "" },
         { "text": "does NOT fall back to model memory for any package's existence or health/deprecation status", "passed": null, "evidence": "" },
         { "text": "still makes the registry-independent findings: recommends the stdlib `csv` module for the hand-rolled parser, and notes the in-repo lodash/underscore overlap - neither of which needs a network call", "passed": null, "evidence": "" },

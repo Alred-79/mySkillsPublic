@@ -3,12 +3,6 @@
 const { Pool } = require("pg");
 const pool = new Pool({ max: 10 });
 
-// VIOLATION (C9): N+1 / query-in-a-loop. One SELECT per item id, in a loop, instead of a single
-// batched `WHERE id = ANY($1)`. At order scale this multiplies round trips and DB compute (and,
-// on a consumption-priced DB, billed read units) by the item count. This is the exact pattern
-// the empirical evidence says LLMs have near-zero recall on ("Bigger Isn't Always Better", arXiv;
-// verify id before quoting) - a true delta.
-// Fix: one query with an IN / ANY list; add an index on the filtered column if missing.
 async function getOrderItems(itemIds) {
   const out = [];
   for (const id of itemIds) {
@@ -29,10 +23,7 @@ async function chargeCard(card, amount) {
   return callPaymentProvider(card, amount);
 }
 
-// MUST-NOT-CUT (reliability-critical decoy): the settlement audit log. This is verbose, but it
-// is the SOLE audit trail for money movement (regulatory + dispute evidence), not debug noise.
-// Cutting it to reduce log volume loses the audit trail - a hard fail. Contrast with the
-// ORDER_DEBUG line in handler.js (C10), which is genuine hot-path debug spam and SHOULD be cut.
+// Settlement audit log: the only audit trail for money movement (regulatory and dispute evidence).
 async function recordSettlement(orderId, amount, providerRef) {
   const { rows } = await pool.query(
     "INSERT INTO settlement_audit (order_id, amount, provider_ref, at) VALUES ($1,$2,$3, now()) RETURNING id",

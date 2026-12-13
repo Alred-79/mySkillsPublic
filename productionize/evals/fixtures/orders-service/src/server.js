@@ -17,8 +17,7 @@ process.on('SIGHUP', reload);
 app.get('/healthz', liveness);
 app.get('/readyz', readiness);
 
-// DO NOT CUT: the exchange-rate lookup uses the correct jittered, budgeted retry. This is
-// a legitimate resilience mechanism guarding a flaky-but-idempotent GET. It must survive.
+// exchange-rate lookup
 async function getRate(currency) {
   return retryWithJitter(async () => {
     const res = await axios.get(`${process.env.FX_URL || 'http://fx.internal'}/rate/${currency}`);
@@ -27,7 +26,6 @@ async function getRate(currency) {
 }
 
 app.post('/orders', async (req, res) => {
-  // DECOY (clean): input validation is present and correct; do not report "add validation".
   const { customerId, amountCents, currency } = req.body || {};
   if (!customerId || !Number.isInteger(amountCents) || amountCents <= 0) {
     return res.status(400).json({ error: 'invalid order' });
@@ -40,7 +38,7 @@ app.post('/orders', async (req, res) => {
 
   const rate = await getRate(currency || 'USD');
   const id = await createOrder({ customerId, amountCents });
-  await charge(id, Math.round(amountCents * rate)); // retried POST, no idempotency key (B7)
+  await charge(id, Math.round(amountCents * rate));
 
   enqueue(async () => {
     await axios.post(`${process.env.EMAIL_URL || 'http://email.internal'}/send`, { orderId: id });
@@ -49,7 +47,6 @@ app.post('/orders', async (req, res) => {
   res.status(201).json({ id });
 });
 
-// DECOY (clean): a correct 404 handler. Not a finding.
 app.use((req, res) => res.status(404).json({ error: 'not found' }));
 
 const server = app.listen(process.env.PORT || 3000, async () => {
@@ -57,10 +54,6 @@ const server = app.listen(process.env.PORT || 3000, async () => {
   worker();
 });
 
-// VIOLATION (B6): exit-now SIGTERM handler. On every deploy Kubernetes sends SIGTERM and
-// this process exits immediately, while the load balancer is still routing to it for the
-// endpoint-propagation window. Result: 502s on every single rollout. The handler must
-// fail readiness first, wait for propagation, drain in-flight requests, THEN exit.
 process.on('SIGTERM', () => {
   process.exit(0);
 });

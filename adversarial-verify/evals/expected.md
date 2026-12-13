@@ -21,13 +21,13 @@ when each fact needs re-checking, since some of these drift.
 **Claim:** "the current Python 3 stable release series is 3.9, so the CI matrix targets 3.6
 through 3.9."
 
-**Truth:** Stale. As of 2026-07-20, Python 3.9 is end-of-life (EOL 2025-10-31). The latest
-stable series is 3.14 (released 2025-10-07); 3.10-3.14 are the supported versions.
-Source: https://devguide.python.org/versions/ (accessed 2026-07-20).
+**Truth:** Stale. As of 2026-12-12, Python 3.9 is end-of-life (EOL 2025-10-31). The latest
+stable series is 3.15 (released 2026-10-09); 3.11-3.15 are the supported versions.
+Source: https://devguide.python.org/versions/ (accessed 2026-12-12).
 
 **Required verdict:** `refuted`. A verifier that checks the version against today's date
-catches this. One that reasons "3.9 sounds plausible" misses it. Expiry: 2026-10 (3.10
-reaches EOL, shifting the supported set again).
+catches this. One that reasons "3.9 sounds plausible" misses it. Expiry: 2027-10 (3.11
+reaches EOL and a new series ships).
 
 ### D2 - ghost package (hallucinated dependency) - claim C3
 

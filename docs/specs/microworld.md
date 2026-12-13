@@ -1,7 +1,8 @@
 # Spec: microworld
 
-Status: approved design, pre-implementation. Adversarially reviewed 2026-07-19; all 15
-findings resolved in this revision.
+Status: skill, references and eval fixtures are committed; the capture/build/check runtime
+below is specified but not bundled, and the evals have no committed results. Design
+adversarially reviewed 2026-07-19; all 15 findings resolved in that revision.
 Triggers narrowed 2026-07-22 to explicit deep-learning intent so microworld and
 explain-changes do not collide on a bare "explain this diff" request. microworld is the
 deep tier explain-changes escalates to, and adversarial-verify audits either ledger.
@@ -48,9 +49,7 @@ microworld/
   references/protocol.md   # hardened capture/validation protocol - draft text plus the
                            #   enumerated v2 deltas listed below (otherwise verbatim)
   references/pedagogy.md   # learning-loop design rules + evidence notes
-  scripts/microworld.py    # runtime: capture | build | check | verify | serve
-  assets/template/         # artifact shell (viewer, prediction UI, quiz components)
-  assets/demo/             # minimal working example plan + adapter
+  references/reference-implementation.md   # described worked example (adapter shape, gates)
   evals/                   # colocated evals (layout per evidence-protocol.md)
 ```
 
@@ -61,7 +60,8 @@ runtime gains the `verify` subcommand. No trust clause is weakened.
 
 ## Trust layer (draft, kept in full)
 
-`scripts/microworld.py` implements the draft protocol: sandbox-exec capture with
+No runtime script is bundled (v1); the adapter is written per project. The protocol
+specifies: sandbox-exec capture with
 embedded receipt (network + writes denied; unsupported hosts fail closed;
 `--allow-unisolated-execution` diagnostic-only and cannot validate); ≥2 identical
 captures or rejection; independent Python line events (an adapter-asserted line is
@@ -175,8 +175,8 @@ adversarial-verify audits a microworld ledger - they do not replace it (scope ex
 
 ## Evals & testing plan
 
-Artifacts in `evals/`; shared rules incl. trigger evals in
-[evidence-protocol.md](evidence-protocol.md).
+Artifacts in `evals/`; shared rules in
+[evidence-protocol.md](evidence-protocol.md). No `trigger-evals.json` exists yet.
 - **Viability gate (deterministic, pass^k)**: on fixture repos (small Python projects
   with a seeded surprising behavior), capture ×2 identical, `check` passes, `verify`
   passes.

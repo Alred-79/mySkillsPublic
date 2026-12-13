@@ -28,7 +28,7 @@ One elicitation round. If the user says "go ahead" or "just do it," infer from t
 
 **Stack inventory.** Record: runtime/language, orchestrator (k8s? ECS? bare?), datastores, queues, IaC, and existing observability. These decide which checks even apply (no migration check without a relational DB).
 
-**Route security and correctness out.** Source-level security (injection, authz, secrets, supply chain) and functional correctness belong to **code-audit** and the Trail of Bits suite. If installed, hand off. If not, leave a one-line pointer. Do not re-implement them here.
+**Route security and correctness out.** Source-level security (injection, authz, secrets, supply chain) and functional correctness belong to **code-audit** (not part of this repo) and the Trail of Bits suite. If installed, hand off. If not, leave a one-line pointer. Do not re-implement them here.
 
 Record the tier as a `D` row in the evidence ledger (`.evidence/` in the target repo, per evidence-protocol.md). Findings, fixes, and demonstrations are `P` rows.
 
@@ -73,7 +73,7 @@ Run the checks the matrix calls for at the chosen tier. Each is one concrete act
 10. **B10 Isolation levels.** Verify the code's concurrency assumptions against what the engine actually provides (the default is weaker than the name implies). Require `FOR UPDATE` or version columns where needed. Check fsync/write-concern vs durability claims.
 11. **B11 Cert inventory.** Enumerate all certs **including internal mTLS/signing certs**, with expiry + renewal automation. The outage-makers are the internal ones nobody monitors.
 12. **B12 Flag debt.** Find stale flags, repurposed flags, dead code reachable via config. Every flag needs an owner and expiry.
-13. **B13 Observability.** Do dashboards/telemetry depend on the thing they monitor (shared fate)? Then a **forced** logging pass: structured logs, correlation IDs, golden-signal metrics. Forced because agents under-log in 58% of repos and ignore explicit logging instructions 67% of the time, so a soft "add logging" does not survive.
+13. **B13 Observability.** Do dashboards/telemetry depend on the thing they monitor (shared fate)? Then a **forced** logging pass: structured logs, correlation IDs, golden-signal metrics. Forced because in one study agents changed logging less often than humans in 58.4% of repositories and did not follow 10 of 15 logging instructions given in issue descriptions (arXiv:2604.09409), so a soft "add logging" does not survive.
 14. **B14 Cache fill races and stampedes.** For every get/miss/read/set path: can an invalidation land between the DB read and the `set`? Does one hot key's expiry send every caller to the DB? Require conditional fills (lease, or version CAS against a tombstone) and single-flight. Jitter doesn't fix one hot key.
 15. **B15 Reads outrunning replication.** Find reads served by replicas or eventually consistent stores, then the write-then-read flows that hit them. Require primary pinning, LSN-gated replica reads, or consistent levels on both write and read.
 16. **B16 Write skew.** List invariants that span rows. App-code check-then-write breaks them at `READ COMMITTED` and `REPEATABLE READ`; `FOR UPDATE` can't lock an absence. Require a DB constraint, `SERIALIZABLE` on every writer, or a lock row every writer takes.

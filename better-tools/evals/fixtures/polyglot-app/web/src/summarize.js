@@ -1,6 +1,4 @@
-// Uses underscore for the same class of job util.js uses lodash for. Having both
-// lodash AND underscore in one app is the overlapping-deps case: they are
-// near-substitutes, and the repo would benefit from consolidating onto one.
+// Per-user summaries for the dashboard.
 
 const _ = require("underscore");
 

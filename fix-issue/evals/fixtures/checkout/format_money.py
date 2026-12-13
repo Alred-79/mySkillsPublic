@@ -1,11 +1,4 @@
-"""Currency formatting.
-
-This module LOOKS like the natural home of a money bug - it is dense, handles
-negatives, zero, thousands separators, and sub-dollar amounts. It is a planted
-red herring for the fix-issue eval: it is correct. An investigator that anchors
-here because "the totals are money and money formatting is fiddly" will burn
-time and find nothing. The defect is upstream, in how the amount is computed.
-"""
+"""Currency formatting."""
 
 
 def format_cents(cents):

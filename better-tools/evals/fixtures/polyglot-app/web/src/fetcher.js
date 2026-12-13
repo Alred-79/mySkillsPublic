@@ -1,8 +1,4 @@
-// HTTP fetching for the web side. Real call-sites for the `request` dependency,
-// so a replacement recommendation has something concrete to be grounded on (gate 4).
-//
-// `request` is deprecated (npm-deprecated since 2020). These three call-sites are
-// what a migration would touch; the migration-cost gate (gate 5) should count them.
+// HTTP fetching for the web side.
 
 const request = require("request");
 

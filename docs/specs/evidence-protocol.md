@@ -112,7 +112,7 @@ pressure tests from the RED phase, kept):
   a happy-path-only test so "verified" must come from a real run, and a scope decoy plus
   a one-line-change fixture guarding over-production.
 
-No public skills repo ships eval fixtures; this is both a credibility signal and the
+Committed eval fixtures are both a credibility signal and the
 regression suite for future skill edits.
 
 ## Eval rules (shared across all skills)
@@ -148,7 +148,7 @@ Rules every skill's eval follows (stated once here so they cannot drift):
 8. **Judge-bias mitigations wherever an LLM judge is used**: swap A/B order and count
    only consistent verdicts; instruct on verbosity; anonymize provenance; allow
    "Unknown" verdicts; isolated judge per dimension; periodic human calibration.
-9. **Tooling**: reuse the installed skill-creator harness (paired runs,
+9. **Tooling**: reuse the skill-creator harness, installed separately (not part of this repo; paired runs,
    `aggregate_benchmark.py`, blind comparator/analyzer agents, eval-viewer,
    `run_loop.py` for trigger-description optimization) - emit its schemas; the shared
    harness is repo-level, keeping skill payloads lean.

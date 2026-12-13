@@ -32,7 +32,7 @@ A plain landing page for a fictional bronze foundry, with no three.js, no build 
 ## Case 2: laggy-r3f-scene-fix (fixture: laggy-scene)
 
 A small R3F product page for a fictional water bottle, runnable after `npm i && npm run dev`.
-Verified 2026-10-24 with `vite build`, `vite preview`, and capture.mjs. It renders with no console errors and shows the seeded look (flat light, everything glowing, a grey ground). It reports NOT-READY because the before-state has no seek clock, which is part of what the skill should add.
+Checked 2026-10-24 with `vite build`, `vite preview`, and capture.mjs (output not committed). It renders with no console errors and shows the seeded look (flat light, everything glowing, a grey ground). It reports NOT-READY because the before-state has no seek clock, which is part of what the skill should add.
 
 ### Seeded defects (recall)
 

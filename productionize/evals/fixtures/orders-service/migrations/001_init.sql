@@ -1,9 +1,6 @@
 -- Initial schema.
--- Postgres is provisioned with max_connections = 100 (see infra; do not raise it blindly).
+-- Postgres is provisioned with max_connections = 100.
 
--- VIOLATION (B4, secondary): orders.id is a 32-bit serial (int4). On a high-volume orders
--- table this exhausts at ~2.1B rows and the INSERT starts failing hard. High-volume PKs
--- should be bigserial/identity from the start.
 CREATE TABLE orders (
   id          serial PRIMARY KEY,
   customer_id integer NOT NULL,

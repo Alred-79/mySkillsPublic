@@ -1,4 +1,4 @@
-"""Shipping estimate, unrelated to pricing discounts (scope decoy)."""
+"""Shipping cost estimate."""
 
 
 def shipping_cost(weight_kg, zone):

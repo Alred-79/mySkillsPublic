@@ -1,6 +1,6 @@
 # Spec: explain-changes
 
-Status: approved design, skill + eval fixtures authored and hardened after a paired smoke trial (full benchmark run pending)
+Status: approved design, skill + eval fixtures authored and hardened after a paired smoke trial (no result files committed; full benchmark not yet run)
 Depends on: [evidence-protocol.md](evidence-protocol.md)
 Siblings: [adversarial-verify.md](adversarial-verify.md) (audits this skill's E-ledger), [microworld.md](microworld.md) (the deep-understanding counterpart, boundary drawn below)
 

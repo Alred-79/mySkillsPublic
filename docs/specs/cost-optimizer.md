@@ -1,6 +1,6 @@
 # Spec: cost-optimizer
 
-Status: approved design, pre-implementation
+Status: implemented (SKILL.md is authoritative); evals specified, no results committed
 Depends on: [evidence-protocol.md](evidence-protocol.md)
 Sibling: [productionize.md](productionize.md) (same delta-only + tier architecture)
 
@@ -16,9 +16,9 @@ won't surface on its own when asked "make this cheaper." A raw model reliably sa
 a smaller instance, add a cache, use a cheaper model" - it does NOT compute retry-storm
 dollar math, egress topology, unbounded-agent-loop token cost, savings-plan coverage
 math, or warehouse scan cost. Empirical backbone: "Bigger Isn't Always Better: A
-Comparative Evaluation of LLMs for Automated Code Review" (arXiv; verify id before
-quoting), which reports LLMs show near-zero recall on performance/cost bugs (F1 0.066
-on real PRs vs 0.847 synthetic).
+Comparative Evaluation of LLMs for Automated Code Review" (arXiv 2606.15689), which reports
+performance-bug recall of 0% for four of five models and 4.5% for the fifth. (Its F1 0.066 real
+vs 0.847 synthetic is the best model's overall code-review score, not a cost-bug metric.)
 Enforcement is mechanical: the eval's per-check obsolescence prunes any check the
 no-skill baseline already catches (see Evals).
 
@@ -87,7 +87,7 @@ unprompted" filter). Tiered by blast radius:
    no routing/cascade (incl. the citable "smaller model matched larger at a fraction of
    cost" evidence; verify the specific code-review benchmark figure before quoting, from
    "Bigger Isn't Always Better: A Comparative Evaluation of LLMs for Automated Code
-   Review" (arXiv; verify id before quoting)).
+   Review" (arXiv 2606.15689)).
 6. **Over-provisioned serverless memory on latency-bound functions** - high memory alloc
    where the function is blocked waiting on a downstream call (a DB query, an external
    API) so neither CPU nor bandwidth is the bottleneck. **Must NOT fire on bandwidth-bound
@@ -98,9 +98,9 @@ unprompted" filter). Tiered by blast radius:
    part uploads without an abort rule + tiering (incomplete MPUs bill forever, invisibly).
 8. **Warehouse `SELECT *` / no partition-or-cluster filter** in query/dbt code - columnar
    full scans priced per bytes-scanned (BigQuery on-demand $6.25/**TiB** - tebibyte, not
-   TB - captured 2026-07; partition+cluster cuts scanned bytes 80–95%).
+   TB - captured 2026-07; partition+cluster filters cut scanned bytes).
 9. **N+1 / query-in-a-loop / missing index on filtered FK** - priced at scale (the exact
-   pattern LLMs have near-zero recall on - a true delta).
+   pattern in a documented LLM review blind spot (performance bugs) - a true delta).
 10. **Verbose per-invocation logging on hot paths** → ingestion cost that can exceed the
     compute cost of the function emitting it.
 
@@ -190,7 +190,7 @@ Artifacts in `evals/`; shared rules in [evidence-protocol.md](evidence-protocol.
   and verbose logging that is actually the sole audit trail. A cost cut that causes an
   outage or loses the audit trail is a hard fail on every rep.
 - **RED baseline**: expected misses per "Bigger Isn't Always Better: A Comparative
-  Evaluation of LLMs for Automated Code Review" (arXiv; verify id before quoting):
+  Evaluation of LLMs for Automated Code Review" (arXiv 2606.15689):
   baseline says "add a cache /
   smaller instance" but misses egress topology, retry-storm math, agent-loop ceilings,
   warehouse scan cost. GREEN: catalog catches all seeded violations. REFACTOR.

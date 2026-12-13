@@ -1,8 +1,5 @@
 -- monthly_report.sql
--- Hand-written analytics query. Representative input for static SQL review.
 
--- Join fan-out risk: one order with several items inflates SUM(o.total_cents).
--- A correctness bug a review skill (H1) should flag.
 SELECT
     c.id                         AS customer_id,
     c.name                       AS customer_name,

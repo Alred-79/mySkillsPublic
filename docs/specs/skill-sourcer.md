@@ -1,11 +1,10 @@
 # Spec: skill-sourcer
 
-Status: approved design, pre-implementation. Adversarially reviewed 2026-07; all findings folded in.
+Status: implemented as SKILL.md, references, and eval cases. Adversarially reviewed 2026-07 at design time. Evals specified, no committed results. `--trial` is a written protocol; no sandbox runtime ships.
 Depends on: [evidence-protocol.md](evidence-protocol.md), chains [adversarial-verify.md](adversarial-verify.md)
 Sibling: [better-tools.md](better-tools.md) (shares its guardrail primitives)
-Name is provisional and MUST be collision-checked before publishing. `skill-scout`,
-`find-skills`, and `skill-finder` are all taken by live skills; `skill-sourcer` is the
-working name pending a registry + GitHub check.
+`skill-scout`, `find-skills`, and `skill-finder` were already taken by live skills. No
+collision check for `skill-sourcer` is recorded.
 
 ## Purpose
 
@@ -27,8 +26,8 @@ and credential patterns before installing, with project-default scope. A second,
 `scout`, is adjacent. So the delta is narrower than novelty. skill-sourcer's real
 differentiation, and the only reason to build it, is rigor and empirical evidence the
 incumbents do not have:
-- **The sandboxed trial (the standout novelty), for utility.** No incumbent, and no finder
-  anywhere, actually runs a candidate before recommending it. skill-sourcer optionally
+- **The sandboxed trial (the main difference), for utility.** The 2026-07 review found no
+  incumbent that runs a candidate before recommending it. skill-sourcer optionally
   installs the top candidates in an isolated offline sandbox and runs them on a synthetic
   task modeled on your repo (not your real source - see the trial ceiling), so a
   recommendation can say "we ran it and here is whether it helped," and can bake off
@@ -79,7 +78,7 @@ skill-sourcer/
   references/safety-gate.md  # the static pattern catalog (shell/exfil/fs + prose-injection),
                             #   the honest ceiling, the quality rubric
   references/trial.md       # the opt-in sandbox: real-isolation requirement + fail-closed,
-                            #   task extraction from the repo, the three observation lenses
+                            #   synthetic task construction, the two asymmetric lenses
   evals/                    # colocated evals (layout per evidence-protocol.md)
 ```
 

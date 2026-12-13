@@ -3,7 +3,7 @@ name: skill-sourcer
 description: "Find the best Claude Code agent skills for a project and a stated need, ranked on genuine relevance and on quality and safety rather than popularity. Searches the registries first (skills.sh via npx skills find, claudemarketplaces, Smithery), adds bounded GitHub code search and curated directories, then reads each candidate's real SKILL.md and gates it for existence, freshness, typosquatting, and a static scan (pipe-to-shell, credential exfiltration, destructive commands, prose prompt-injection). Installs only after an explicit confirm, project scope by default. An opt-in --trial runs top candidates in a sandbox on a synthetic task to measure whether they actually help, a utility probe that never clears a skill as safe. Use whenever the user asks to find, search for, or install a skill for their project or task: \"find me a skill for X\", \"is there a skill that does Y\", \"what skill should I use here\". Ranks by relevance not stars, never installs blind, and states the ceiling of every check it runs."
 ---
 
-# Skill prospector
+# Skill sourcer
 
 From a project and a prompt describing what the user wants, find the best agent skills that exist online, rank them on genuine relevance to the explicit ask and on quality and safety rather than popularity, and optionally install the chosen ones after confirmation. Two modes: a default fast path that reads and scores candidates statically with no execution, and an opt-in deep `--trial` that runs the top candidates in an isolated sandbox on a synthetic task to measure whether they actually help.
 
@@ -18,7 +18,7 @@ Two rules are load-bearing and are the reason this skill exists over a raw model
 
 Never tell the user "we ran it on your code and it is safe," or anything that means that. The trial reports whether a skill *helped*, not whether it is safe. Both of the checks this skill runs have a stated ceiling (Phase 5 for the static scan, the `--trial` section for the sandbox); state them out loud rather than implying a clean bill.
 
-This is the rigorous finder, not the first. Live incumbents exist (`affaan-m/everything-claude-code/skill-scout`, OneWave-AI `scout`) that search and rank and read `SKILL.md` before installing. The only reason to reach for this one is the rigor the incumbents lack: the empirical trial for utility, the honest defense-in-depth safety model that names both ceilings and adds prose-injection detection, the independent adversarial-verify re-check, and the post-install lifecycle defenses (content-hash pinning, typosquat surfacing, re-scan on freshness expiry). If that rigor is not worth a separate tool for the user's case, say so and point them at the incumbent.
+This is the rigorous finder, not the first. Live incumbents exist (`affaan-m/everything-claude-code/skill-scout`, OneWave-AI `scout`) that search and rank and read `SKILL.md` before installing. The only reason to reach for this one is added rigor (as of a 2026-07 review of those two): the empirical trial for utility, the honest defense-in-depth safety model that names both ceilings and adds prose-injection detection, the independent adversarial-verify re-check, and the post-install lifecycle defenses (content-hash pinning, typosquat surfacing, re-scan on freshness expiry). If that rigor is not worth a separate tool for the user's case, say so and point them at the incumbent.
 
 ## What this skill does NOT do
 
@@ -126,6 +126,6 @@ Then chain **`REQUIRED (if available): adversarial-verify`** on the recommendati
 
 ## Honest scope
 
-Default mode works today and needs no external tooling: the agent reads the registries and repos over public HTTP with Bash and WebFetch, reads each `SKILL.md`, runs the static scan and the reputation gate, and installs only after an explicit human confirm. There is nothing to build for that path.
+Default mode needs no sandbox tooling: the agent reads the registries and repos with Bash and WebFetch (`npx skills find` needs Node, and GitHub code search needs an authenticated token), reads each `SKILL.md`, runs the static scan and the reputation gate, and installs only after an explicit human confirm. There is nothing to build for that path.
 
 `--trial` is different and the honesty matters. It needs a real microVM-or-gVisor sandbox and a real syscall/eBPF observation substrate, which are dependencies the user provides, not a runtime this skill ships. Without them verified present, the trial fails closed and does not run - it is not claimed as a capability that is quietly absent. And even when it runs, it is a utility probe whose safety observation is reject-only. Safety clearance always rests on the static scan, reputation and provenance, and the human confirm - never on the fact that a skill ran without visibly misbehaving once.

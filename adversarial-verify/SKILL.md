@@ -95,9 +95,11 @@ Because the format is shared across this repo's skills, this skill can audit ano
 
 ## The verifier agent
 
-The verifier is defined in `agents/adversarial-verifier.md` - a hardened, read-only agent (Read, Grep, Glob, Bash, WebSearch, WebFetch; no edit tools) whose system prompt encodes the disprove-mandate and a named failure-mode taxonomy. Dispatch it via the Agent tool with the packet.
+The verifier is defined in `agents/adversarial-verifier.md` - a hardened agent (Read, Grep, Glob, Bash, WebSearch, WebFetch; no edit tools, and told by its prompt to stay read-only, since Bash can still write) whose system prompt encodes the disprove-mandate and a named failure-mode taxonomy. Dispatch it via the Agent tool with the packet.
 
-**Portability fallback.** If the `adversarial-verifier` agent type is not available in the current environment, dispatch a `general-purpose` subagent and paste the contents of `agents/adversarial-verifier.md` inline as its instructions. The behavior is identical; the custom agent type is a convenience, not a requirement.
+Claude Code does not auto-discover agents stored inside a skill folder. To get the named agent type, copy that file to `~/.claude/agents/` or the project's `.claude/agents/`.
+
+**Portability fallback.** If the `adversarial-verifier` agent type is not available in the current environment, dispatch a `general-purpose` subagent and paste the contents of `agents/adversarial-verifier.md` inline as its instructions. The instructions are the same, but a `general-purpose` subagent also has edit tools, so read-only then rests on the prompt alone.
 
 ## Invocation
 

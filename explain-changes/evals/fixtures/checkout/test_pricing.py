@@ -1,9 +1,4 @@
-"""Tests for pricing.apply_discount (happy path only).
-
-There is deliberately no test for an out-of-range percentage (the new
-clamp) or a negative price, so a grounded brief must report those paths
-as untested rather than claim they are handled.
-"""
+"""Tests for pricing.apply_discount."""
 
 from pricing import apply_discount
 

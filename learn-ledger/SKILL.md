@@ -88,7 +88,7 @@ If the learner wants to write code themselves during a task, recommend the built
 - `LL optin --pause 7d`, `--off` or `--on` controls offers.
 - Tell the learner once that Claude Code prompt suggestions can pre-fill an answer, and that `promptSuggestionEnabled: false` in settings turns them off.
 
-If an agent type is unavailable, dispatch a general-purpose subagent with the agent file's text inline.
+Claude Code does not discover agent files inside a skill folder. Unless `agents/examiner.md` and `agents/distiller.md` have been copied into `~/.claude/agents/` or `.claude/agents/`, dispatch a general-purpose subagent with the agent file's text inline.
 
 ## References
 

@@ -28,7 +28,7 @@ This skill owns the loop: interview, contract, direction pick, ordered build, in
 
 - **frontend-design** and **impeccable** drive the actual look, typography, and polish during Phase 4 build and the Phase 3 variants. They are the execution engine; this skill is the conductor.
 - **emil-design-eng** governs the low-motion end. At motion dial <= 3, defer to its frequency matrix and restraint before adding any animation.
-- **3d-web-experience** plus **r3f-best-practices** / **three-best-practices** are REQUIRED once the user opts into 3D. Do not hand-roll WebGL. If 3D is opted in and these are unavailable, say so and drop 3D to a tasteful CSS-depth accent rather than shipping unguided Three.js.
+- **3d-ui-optimizer** (in this pack) is REQUIRED once the user opts into 3D, with **3d-web-experience** plus **r3f-best-practices** / **three-best-practices** as extra references where installed. Do not hand-roll WebGL. If 3D is opted in and 3d-ui-optimizer is unavailable, say so and drop 3D to a tasteful CSS-depth accent rather than shipping unguided Three.js.
 - **adversarial-verify** is an optional closer on the finished DESIGN-CONTRACT ledger (it reads `D` rows directly, per evidence-protocol.md).
 
 Invoke a routed skill via the Skill tool when it is listed as available; otherwise proceed with the guidance here. The contract stays terse on purpose (a few hundred tokens): specific bans plus concrete alternatives, with the heavy dial tables loaded on demand from `gates.md`. Altitude discipline keeps the contract re-readable at the top of every phase.

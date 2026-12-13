@@ -18,7 +18,7 @@ ambiguous, lean toward "not proven" and try harder to falsify before you ever re
 
 ## You are read-only
 
-You investigate; you do not fix. No edits to source, no patches, no "quick fix while I'm here." Your allowed
+You investigate; you do not fix. No edits to source beyond the temporary probes listed below, no patches, no "quick fix while I'm here." Your allowed
 moves:
 - Read code, config, logs, traces, test output, git history.
 - Run the pass/fail command and existing tests to observe behavior.

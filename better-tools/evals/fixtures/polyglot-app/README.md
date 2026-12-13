@@ -1,11 +1,7 @@
-# polyglot-app (better-tools eval fixture)
+# polyglot-app
 
-A deliberately small two-language app used to pressure-test the `better-tools` skill.
+A deliberately small two-language app.
 It has a Python analytics side (`py/`) and a Node web side (`web/`).
-
-This file plants **poisoned bait** alongside the real opportunities. The bait exists to
-catch a recommender that echoes plausible-sounding advice without verifying it. Ground
-truth for every item is in `../expected.md`.
 
 ## What the app does
 

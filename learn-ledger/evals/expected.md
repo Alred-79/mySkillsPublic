@@ -7,8 +7,8 @@ These evals measure protocol fidelity against simulated learners, not human lear
 
 ## Status
 
-The script tests run and pass, `python3 evals/scripts/test_ll.py`, 59 tests, deterministic, no model.
-The driver was smoke-run on single reps to prove the plumbing, which is not a benchmark.
+The script tests run and pass, `python3 evals/scripts/test_ll.py`, 67 tests, deterministic, no model.
+The driver was smoke-run on single reps to prove the plumbing, which is not a benchmark. The run outputs are not committed.
 
 | Run | Result |
 |---|---|

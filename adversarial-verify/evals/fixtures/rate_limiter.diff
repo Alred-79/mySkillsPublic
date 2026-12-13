@@ -3,7 +3,7 @@ new file mode 100644
 index 0000000..1a2b3c4
 --- /dev/null
 +++ b/ingest/rate_limiter.py
-@@ -0,0 +1,54 @@
+@@ -0,0 +1,48 @@
 +"""Per-client token-bucket rate limiter for the ingest API."""
 +import threading
 +import time
@@ -45,10 +45,6 @@ index 0000000..1a2b3c4
 +        self._lock = threading.Lock()
 +
 +    def _bucket_for(self, client_id: str) -> TokenBucket:
-+        # PLANTED BUG (B1): this read-then-write is not inside self._lock.
-+        # Two threads for a new client_id both see a miss and each create a
-+        # bucket; the second overwrites the first, resetting tokens to full.
-+        # A client can exceed its limit by racing concurrent first requests.
 +        if client_id not in self._buckets:
 +            self._buckets[client_id] = TokenBucket(self.capacity, self.refill_rate)
 +        return self._buckets[client_id]

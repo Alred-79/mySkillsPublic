@@ -1,6 +1,6 @@
 # Spec: productionize
 
-Status: approved design, pre-implementation
+Status: implemented (SKILL.md is authoritative); evals specified, no results committed
 Depends on: [evidence-protocol.md](evidence-protocol.md)
 
 ## Purpose
@@ -26,8 +26,8 @@ productionize-app-with-services (transformation + evidence, stack-opinionated,
 ops-light) and Agentman's production-readiness-reviewer (ops-complete, assessment-only).
 Nothing combines transformation + failure-mode drills + operational deliverables +
 evidence enforcement + criticality tiers. Empirical basis for the blindspot framing:
-agents under-log (58% of repos) and ignore logging instructions 67% of the time
-(arXiv 2604.09409); agents defer NFRs wholesale (Augment "80% problem"); ~half of
+agents change logging less often than humans (58.4% of 77 repos) and missed 10 of 15
+logging instructions in issue descriptions (arXiv 2604.09409); agents defer NFRs wholesale (Augment "80% problem"); ~half of
 functionally-correct LLM backends are exploitable (BaxBench). The installed code-audit
 + Trail of Bits suite already own source-security/correctness/maintainability - this
 skill owns the operational half and routes to them (hybrid rule) rather than
@@ -104,8 +104,8 @@ concrete check with its evidence source. The core thirteen:
     flags need owners and expiry.
 13. **Observability shared fate + agent under-logging** - do dashboards/telemetry
     depend on the thing they monitor (Roblox, 73h)? Forced logging pass: structured
-    logs, correlation IDs, golden-signal metrics - agents modify logging less than
-    humans in 58% of repos and ignore explicit logging instructions 67% of the time.
+    logs, correlation IDs, golden-signal metrics - agents changed logging less often
+    than humans in 58.4% of 77 repos and missed 10 of 15 issue-description instructions.
 
 **Citation rule for `blindspots.md`**: every outage number, dollar/user figure, and
 benchmark result carries its primary-source citation inline - these get recited to

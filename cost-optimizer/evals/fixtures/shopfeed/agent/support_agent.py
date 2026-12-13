@@ -19,11 +19,6 @@ TOOLS = [
 def run_support_agent(question: str) -> str:
     messages = [{"role": "user", "content": question}]
 
-    # VIOLATION (C1): this ReAct loop has NO max-iteration cap and NO per-run token/cost
-    # ceiling that halts. If the model keeps asking for tools (or a tool keeps returning
-    # something that provokes another call), this runs forever, one paid model call per turn.
-    # A wedged loop on a frontier model bills four figures in hours. Needs BOTH a hard
-    # max_iterations AND a running token/cost accumulator that stops execution when crossed.
     while True:
         resp = client.messages.create(
             model="claude-opus-4-8",

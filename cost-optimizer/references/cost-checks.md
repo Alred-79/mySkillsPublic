@@ -9,7 +9,7 @@ Cite from here by check ID (C1..C11). All rates live in `pricing-notes.md`; quot
 Every figure attached to a check is one of two kinds, and they are not interchangeable.
 
 - **Class A, the load-bearing rate.** A vendor's own published price or a reproducible benchmark: NAT $/GB, BigQuery $/TiB, the cache-read discount, per-MTok model prices. These generalize, and **only Class A feeds an estimate's dollar math.** Every Class A rate lives in `pricing-notes.md` with a capture date.
-- **Class B, the illustrative incident.** A single named "it cost $X" war story (the "$907/day" NAT bill, the "$6,531 runaway agent"). These make a failure *concrete and memorable*. Label them "illustrative, magnitude only" and **never feed one into an estimate as a rate.** Always attribute the source and date.
+- **Class B, the illustrative incident.** A single named "it cost $X" war story (the "$907/day" NAT bill, the "$6,531 runaway agent"). These make a failure *concrete and memorable*. Label them "illustrative, magnitude only" and **never feed one into an estimate as a rate.** No source write-up is recorded in this repo, so find and cite one before quoting.
 
 When you recite a number to a user, say which kind it is. A Class B incident quoted as if it were a rate is a misuse of the evidence. Prices drift: keep the capture date when you quote, and re-fetch the primary source before a number drives a real decision.
 
@@ -98,7 +98,7 @@ When you recite a number to a user, say which kind it is. A Class B incident quo
 
 **The math.** Per call, `output_tokens × (frontier_rate − cheaper_rate) + input_tokens × (frontier_input_rate − cheaper_input_rate)`; multiply by call volume. Cross-tier price gaps are large (see the per-MTok table).
 
-**Anchor.** Class A rate: the per-MTok input/output prices per tier in `pricing-notes.md#model-prices`. The general "a smaller model matched a larger one at a fraction of the cost" evidence exists in the literature, but **verify the specific code-review benchmark figure against the source before quoting a number** ("Bigger Isn't Always Better: A Comparative Evaluation of LLMs for Automated Code Review", arXiv; verify id before quoting). Do not fabricate a benchmark result.
+**Anchor.** Class A rate: the per-MTok input/output prices per tier in `pricing-notes.md#model-prices`. The general "a smaller model matched a larger one at a fraction of the cost" evidence exists in the literature, but **verify the specific code-review benchmark figure against the source before quoting a number** ("Bigger Isn't Always Better: A Comparative Evaluation of LLMs for Automated Code Review", arXiv 2606.15689). Do not fabricate a benchmark result.
 
 **Fix.** Route by difficulty: cheapest model that passes an eval on the task, escalate only on low confidence. At high-spend tier, produce an explicit routing/cascade plan with the per-tier price delta shown.
 
@@ -138,7 +138,7 @@ When you recite a number to a user, say which kind it is. A Class B incident quo
 
 **Why the model misses it.** The model writes a correct query and stops; it does not reason that on-demand warehouse cost is a function of bytes scanned, so `SELECT *` on a wide partitioned table is expensive even when the result set is tiny.
 
-**The math.** Cost = `bytes_scanned × scan_rate`. Selecting only needed columns and adding a partition/cluster predicate cuts `bytes_scanned` by a large factor (commonly 80-95% on well-partitioned tables), cutting the bill proportionally.
+**The math.** Cost = `bytes_scanned × scan_rate`. Selecting only needed columns and adding a partition/cluster predicate cuts `bytes_scanned` by a factor that depends on the table and query (measure it with a dry run), cutting the bill proportionally.
 
 **Anchor.** Class A rate: **BigQuery on-demand is $6.25 per TiB scanned (tebibyte, not TB), first 1 TiB/month free, captured 2026-07** (`pricing-notes.md#warehouse`). Getting the unit right matters: a TiB is ~10% larger than a TB, so quoting "$6.25/TB" understates the free tier and the rate basis. Per-query dollars need the bytes-scanned volume; when unknown, report `$6.25/TiB × [bytes scanned]`, not a point figure.
 
@@ -150,11 +150,11 @@ When you recite a number to a user, say which kind it is. A Class B incident quo
 
 **Check.** Find the query-inside-a-loop (the ORM lazy-load in an iteration, the per-row lookup), and the filtered foreign key with no supporting index. Each is priced at scale: more round trips, more DB compute, more read units.
 
-**Why the model misses it.** This is the exact pattern the empirical evidence says LLMs have **near-zero recall on** ("Bigger Isn't Always Better: A Comparative Evaluation of LLMs for Automated Code Review", arXiv; verify id before quoting; F1 0.066 on real performance/cost PRs). It is a true delta, not a lecture: a raw model will not surface the specific N+1 site unprompted.
+**Why the model misses it.** Performance bugs are a documented LLM review blind spot ("Bigger Isn't Always Better: A Comparative Evaluation of LLMs for Automated Code Review", arXiv 2606.15689: performance-bug recall of 0% for four of five models and 4.5% for the fifth). It is a true delta, not a lecture: a raw model will not surface the specific N+1 site unprompted.
 
 **The math.** N+1 turns one query into `1 + N`; at scale the cost is the extra round trips × per-query DB cost (and, on serverless/consumption databases, extra billed read units or compute-seconds). A missing index turns a point lookup into a scan, multiplying read cost per call.
 
-**Anchor.** Primary-source concept (the recall gap): "Bigger Isn't Always Better: A Comparative Evaluation of LLMs for Automated Code Review" (arXiv; verify id before quoting). The dollar figure depends on the database's pricing model (per-read-unit, per-compute-second, or provisioned), so cite the relevant rate from `pricing-notes.md` for consumption-priced stores, or frame as a per-call multiplier for provisioned ones.
+**Anchor.** Primary-source concept (the recall gap): "Bigger Isn't Always Better: A Comparative Evaluation of LLMs for Automated Code Review" (arXiv 2606.15689). The dollar figure depends on the database's pricing model (per-read-unit, per-compute-second, or provisioned), so cite the relevant rate from `pricing-notes.md` for consumption-priced stores, or frame as a per-call multiplier for provisioned ones.
 
 **Fix.** Batch the query (single `IN` / join instead of the loop), add the index on the filtered FK, and re-check the access pattern.
 

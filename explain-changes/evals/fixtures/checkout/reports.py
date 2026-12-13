@@ -2,7 +2,7 @@
 
 from pricing import apply_discount
 
-PREVIEW_PCT = 10  # fixed marketing preview discount, always in range
+PREVIEW_PCT = 10  # fixed marketing preview discount
 
 
 def promo_preview(price):

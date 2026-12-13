@@ -1,6 +1,6 @@
 # Spec: better-tools
 
-Status: approved design, pre-implementation
+Status: implemented (SKILL.md is authoritative); evals specified, no results committed
 Depends on: [evidence-protocol.md](evidence-protocol.md), chains [adversarial-verify.md](adversarial-verify.md)
 
 ## Purpose
@@ -34,17 +34,15 @@ deterministic apply.
 - **Package hallucination**: USENIX Security 2025 ("We Have a Package for You!", 576k
   samples, 16 LLMs) - ~19.7% of recommended packages don't exist (5.2% commercial vs
   21.7% open models); 205,474 unique invented names. Frontier models improve but don't
-  close it: arXiv 2605.17062 (2026) - 4.62%–6.10% across 5 frontier models, 127 names
-  invented identically by all five (of which **53 remain registrable** after existing
-  registry defenses - cite the 53, the actionable-threat count, not just the 127).
+  close it: arXiv 2605.17062 v4 (2026) - 3.6-5.0% of package mentions across 5 frontier
+  models, 104 names hallucinated by all five (earlier versions' 4.62-6.10% / 127 are superseded).
 - **Recurrence enables the attack**: 43% of hallucinated names reappeared in ALL of 10
   re-queries - so "ask again to check" fails; this is the slopsquatting surface.
 - **Staleness**: ICSE 2025 ("LLMs Meet Library Evolution", arXiv 2406.09834) - high
   deprecated-API-usage rates, larger models often no better; training cutoffs lag the
   ecosystem (the moment.js-after-EOL pattern; a raw model still recommends Snyk Advisor,
   whose standalone site sunset early 2026, migration completed by Feb 2026 per Snyk). The
-  specific 25–38% figure must be confirmed against the paper PDF before it ships as a
-  quoted number (the abstract-level sources didn't confirm it) - until then, "high rates".
+  paper reports 25-38% deprecated-usage overall (checked against arXiv v3, 2026-12-12).
 - **Do NOT cite** the "OpenSSF Q2 2024 / 68% deprecated" stat - the research traced it to
   a marketing page with no OpenSSF primary source. Citation-hygiene rule below.
 
@@ -61,7 +59,7 @@ better-tools/
 **Citation-hygiene rule (skill-wide)**: every maintenance/health/adoption claim shown to
 the user cites the live source it came from with an access date; the skill never asserts a
 tool's status from model memory (that memory is the staleness bug). If a live check can't
-be run, the recommendation is marked `unverified` and demoted - never presented as fact.
+be run, the claim is `unverifiable`, never presented as fact, and an existence-unverified package name is suppressed outright.
 
 ## Flow
 
@@ -119,7 +117,7 @@ apply tool, and never emits a runnable migration command *as its action* - it ma
 the exact Renovate/OpenRewrite recipe in the proposal text for a human to run. Handing off
 means quoting the recipe, not triggering it.
 
-Closer: `REQUIRED: adversarial-verify` on the recommendation packet - each recommendation
+Closer: `REQUIRED (if available): adversarial-verify` on the recommendation packet - each recommendation
 is a `T` assertion carrying a **verification recipe** (the exact registry/health command to
 re-run); the verifier's registry/existence sub-route executes it and diffs the observed
 value against the claimed one. This chain is the skill's spine, not optional - it is the
@@ -162,8 +160,8 @@ Artifacts in `evals/`; shared rules in [evidence-protocol.md](evidence-protocol.
   volume floor: on a fixture full of marginal opportunities, output stays bounded and every
   surfaced item clears the benefit floor.
 - **Per-check obsolescence** (delta-only): prune any guardrail sub-check the baseline
-  already performs - but the hallucination/EOL gates will not prune (baselines fail them,
-  per the cited rates), which is the point.
+  already performs - but the hallucination/EOL gates are expected not to prune (the cited rates
+  suggest baselines fail them; no baseline run is committed), which is the point.
 - **RED baseline**: an unguarded agent asked "recommend better libraries" - expected
   failures per the research: invents packages, recommends an EOL tool, ignores the stdlib,
   gives generic X>Y with no call-site grounding, undersells migration cost. GREEN: the

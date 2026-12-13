@@ -1,6 +1,7 @@
 # Spec: revamp-ui
 
-Status: approved design, pre-implementation
+Status: skill, gates, contract template and eval cases are committed; no verification
+scripts are bundled and the evals have no committed results.
 Depends on: [evidence-protocol.md](evidence-protocol.md)
 
 ## Purpose
@@ -18,10 +19,10 @@ knob values).
 ```
 revamp-ui/
   SKILL.md              # inventory → interview → contract → variants → build → verify
-  gates.md              # dial-value → floors/ceilings/allowlists (loaded at verify time)
+  gates.md              # dial-value → floors/ceilings/allowlists (loaded at build and verify time)
   contract-template.md  # DESIGN-CONTRACT.md template
   evals/                # colocated evals (layout per evidence-protocol.md):
-    evals.json          #   fixtures/ = slop pages + before-state bank + dial-conditioned briefs;
+    evals.json          #   fixtures/ = one slop page (slopdash) so far;
     fixtures/  judge/   #   judge/ = blind-pairwise rubric incl. Creative Distinction
 ```
 
@@ -71,8 +72,8 @@ matrix strict. Library allowlist: GSAP/Lenis unlock at motion ≥ 6; R3F only wi
 opt-in. Density gates both directions.
 
 **Phase 5 - Two-layer verify.**
-- Mechanical gates (deterministic scripts): contrast, hardcoded-value lint, slop-pattern
-  detector. Ship gate: never more detector findings than the original had.
+- Mechanical gates (read from the built code; no scripts are bundled): contrast,
+  hardcoded-value lint, slop-pattern detector. Ship gate: never more detector findings than the original had.
 - **Intensity scoring:** Playwright screenshots (desktop + mobile; renderer-detection
   ladder with an honesty notice when degraded). Handle the headless trap: settle scroll
   animations / force end-states, or motion-rich sections screenshot blank. Score
@@ -87,13 +88,14 @@ opt-in. Density gates both directions.
 
 Eval architecture (artifacts in `evals/`; shared rules in
 [evidence-protocol.md](evidence-protocol.md)) - creativity-preserving, three tiers,
-**never golden-output matching**:
+**never golden-output matching**. Specified, not yet run:
 1. **Constraint floor (automated, binary)**: renders, zero console errors, original
    content/routes/functionality preserved, responsive at 2–3 widths, contrast passes,
    locked elements untouched. Any redesign however divergent should pass - the floor
    cannot punish creativity by construction.
 2. **Blind pairwise screenshot judging** (the anthropics/skills PR #210 protocol -
-   75% win rate, p=0.006 from ~30 comparisons): bank of 15+ before-states; revamp vs
+   the PR reports 75% win rate, p=0.006 from ~30 comparisons, not a result of this
+   skill): planned bank of 15+ before-states; revamp vs
    baseline; Puppeteer screenshots; anonymized A/B to a judge scoring Prompt Adherence,
    Aesthetic Fit, Visual Polish, UX, and **Creative Distinction** (divergence is a
    scored criterion, not a penalty); order-swapped; binomial test on decisive wins.

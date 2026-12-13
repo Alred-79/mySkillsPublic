@@ -111,7 +111,7 @@ Feeds: C11. These are the mechanics behind effective-cost framing: target the ~7
 
 ## Class B illustrative incidents
 
-**Magnitude only. Never fed into an estimate as a rate.** Use these to make a failure concrete for the user, always attributed and dated, always labeled illustrative.
+**Magnitude only. Never fed into an estimate as a rate.** These entries have no source or date recorded here, so do not quote one to a user until you have found the write-up and can cite and date it; then label it illustrative.
 
 | Incident | Figure | What it illustrates | Note |
 |---|---|---|---|

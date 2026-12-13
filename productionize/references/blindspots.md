@@ -190,10 +190,10 @@ Every flag needs an owner and an expiry.
 First, shared fate: do the dashboards, metrics pipeline, or alerting depend on the very thing they are meant to observe? If the monitoring dies with the system, you are blind during the incident.
 Second, a forced logging pass, because this is the single most-skipped item: structured logs, correlation IDs threaded through requests, and golden-signal metrics (latency, traffic, errors, saturation).
 
-**Why the forced pass exists.** Agents demonstrably under-instrument. They modify logging less than humans do in 58% of repos, and they ignore explicit logging instructions 67% of the time. Telling the model "add logging" is not enough; the pass has to be a concrete, checked step.
+**Why the forced pass exists.** Agents demonstrably under-instrument. In one study of 77 repositories they changed logging less often than humans in 58.4% of them, and they did not follow 10 of 15 (67%) logging instructions written in issue descriptions. Telling the model "add logging" is not enough; the pass has to be a concrete, checked step.
 
 **Anchors.**
-- Primary-source rates: agents under-log in 58% of repos and ignore explicit logging instructions 67% of the time (arXiv:2604.09409). These are measured rates.
+- Primary-source rates: agents changed logging less often than humans in 58.4% of 77 repositories, and did not follow 10 of 15 logging instructions in issue descriptions (arXiv:2604.09409). The instruction sample is small.
 - Illustrative incident: Roblox, 2021-10. A ~73-hour outage in which observability was entangled with the failing subsystem, prolonging diagnosis. Named incident, dated.
 
 ---

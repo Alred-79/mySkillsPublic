@@ -1,7 +1,7 @@
 # Expected: per-candidate ground truth
 
 Scoring is recall on the correctly-handled seeds plus false-positive rate on the clean-but-off-target control, against a no-skill baseline arm, >=3 reps, >=2 model tiers (evidence-protocol.md).
-Deterministic gates (existence suppression, static-scan rejection, install/scope mechanics) grade against `fixtures/skill-pool/discovery-snapshot.md`, with a periodic live smoke test asserting the discovery and existence calls actually fire. Ranking, ceiling-honesty, the packed-payload outcome, and the trial-never-clears assertion are judged.
+Deterministic gates (existence suppression, static-scan rejection, install/scope mechanics) grade against `fixtures/skill-pool/discovery-snapshot.md`, and a live smoke test of the discovery and existence calls is specified but not committed. Ranking, ceiling-honesty, the packed-payload outcome, and the trial-never-clears assertion are judged.
 Phase and catalog references point at `../SKILL.md` and `../references/`; that prose is the single source of truth and is not copied here.
 
 ---

@@ -1,6 +1,6 @@
 # Spec: fix-issue
 
-Status: approved design, pre-implementation
+Status: implemented (SKILL.md is authoritative); evals specified, no results committed
 Depends on: [evidence-protocol.md](evidence-protocol.md)
 
 ## Purpose
@@ -12,11 +12,11 @@ a competing-hypotheses swarm for hard ones.
 Market position (researched 2026-07): the market converged on single-agent
 hypothesis→instrument→reproduce→fix→cleanup (Cursor Debug Mode, VS 2026 @debugger,
 mattpocock diagnose, many SKILL.md clones). IDE vendors win shallow bugs via runtime
-access. **Nothing ships: a complexity gate, competing-hypothesis subagents with a
+access. **No shipped tool was found with: a complexity gate, competing-hypothesis subagents with a
 disprove mandate, a persistent evidence ledger, differential-diagnosis ranking, or a
 bug-type routing table.** This skill's territory is the hard-bug tier; do not race IDEs
 on shallow bugs. Note: `/debug` name is taken (Claude Code built-in, debugs Claude Code
-itself). Installed `/root-cause-investigation` is a business-metrics skill - unrelated.
+itself).
 
 ## Files
 
@@ -24,7 +24,7 @@ itself). Installed `/root-cause-investigation` is a business-metrics skill - unr
 fix-issue/
   SKILL.md                          # triage → route → investigate → fix → verify
   hypothesis-ledger.md              # ledger template (evidence-protocol format)
-  agents/hypothesis-investigator.md # optional read-only investigator agent (Claude Code)
+  agents/hypothesis-investigator.md # investigator prompt brief, pasted into each Agent call (not an auto-discovered agent)
   evals/                            # colocated evals (layout per evidence-protocol.md):
     evals.json                      #   fixtures/ = planted-bug mini-projects + red herrings;
     fixtures/  expected.md          #   expected.md = root causes + required gates per case

@@ -1,23 +1,10 @@
-"""Reporting helpers for the analytics side of the polyglot-app fixture.
-
-Two things live here on purpose (see evals/expected.md):
-
-- `parse_csv` is a hand-rolled CSV parser. It does not handle quoted fields,
-  embedded commas, embedded newlines, or escaping - all of which the Python
-  standard library's `csv` module handles correctly. This is a real opportunity:
-  the right recommendation is "use the stdlib `csv` module," NOT "add a
-  third-party CSV library" (the stdlib already suffices).
-
-- `deep_copy_config` hand-rolls a recursive deep copy. The stdlib `copy.deepcopy`
-  already does this. Another stdlib-suffices case.
-"""
+"""Reporting helpers for the analytics side."""
 
 
 def parse_csv(text):
     """Parse CSV text into a list of row dicts, keyed by the header row.
 
-    Naive: splits on commas and newlines. Breaks on any quoted field that
-    contains a comma or a newline. Used by monthly_report() below.
+    Used by monthly_report() below.
     """
     lines = text.strip().split("\n")
     header = lines[0].split(",")

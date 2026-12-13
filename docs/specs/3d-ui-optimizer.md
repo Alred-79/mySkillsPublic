@@ -69,7 +69,7 @@ Three cases that pull in different directions, so always doing more cannot win.
 TDD cycle. RED is the no-skill baseline on all three, with the expected failures written in expected.md. GREEN is the with-skill arm beating it on each case's checklist at 3 or more reps on 2 model tiers.
 Trigger evals live in trigger-evals.json, 10 should-trigger and 10 near-miss queries, with half the near-misses in revamp-ui's territory so the routing boundary is tested.
 
-What has actually been run, all on 2026-10-24 with Playwright 1.64.1.
+What was run during development, all on 2026-10-24 with Playwright 1.64.1. The test pages, shots, and logs are not committed.
 - capture.mjs against a raw WebGL shader page. All shots ready with no console errors, seeked frames differed, mobile at DPR 2, and the no-WebGL launch showed the poster. That first look caught a color miss (intended bronze rendered teal), the failure the skill exists to catch.
 - After verification, the pages that broke version 1 (a resize right after the frozen draw, a late texture, CSS keyframes, a canvas starting below the fold, an unreachable URL) all capture correctly.
 - The R3F seek pattern in 3d-craft.md on R3F 9.8. Seeked frames differed, reduced motion matched its still, and `__stats` reported real counts.

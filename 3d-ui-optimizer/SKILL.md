@@ -1,6 +1,6 @@
 ---
 name: 3d-ui-optimizer
-description: "Art-directed 3D, WebGL, shader, and motion work for the web, checked by rendering it. Use for any Three.js or React Three Fiber (R3F) scene, a GLSL or WebGL effect (liquid-metal logo, animated shader gradient, liquid glass, particles, grain), GSAP or scroll-driven 3D storytelling, a 3D hero or signature animation, and the motion and feel of one named component or interaction (a modal, dropdown, menu, hover, or transition). Also use it when an existing scene or animation is slow, janky, laggy on phones, flat, washed out, or over-glowing, in preference to generic Three.js best-practice lookups, because it diagnoses against measured budgets and fixes the art direction too. It finds the signature idea in the client's own material, picks the cheapest technique that lands it, builds with performance budgets and reduced-motion and no-WebGL fallbacks, then freezes frames, screenshots desktop and mobile, and measures draw calls before calling it done. Trigger phrasings: \"add a 3D hero\", \"make our logo liquid metal\", \"animated gradient background\", \"liquid glass nav\", \"this R3F scene is laggy\", \"why does my Three.js scene look flat\", \"make this animation feel better\", \"scroll-driven 3D story\", \"this dropdown feels cheap\". To redesign, restyle, or modernize a whole existing site or page, or make it feel modern, premium, or alive overall, use revamp-ui, which can route its craft here. Not for backend work."
+description: "Art-directed 3D, WebGL, shader, and motion work for the web, checked by rendering it. Use for any Three.js or React Three Fiber (R3F) scene, a GLSL or WebGL effect (liquid-metal logo, animated shader gradient, liquid glass, particles, grain), GSAP or scroll-driven 3D storytelling, a 3D hero or signature animation, and the motion and feel of one named component or interaction (a modal, dropdown, menu, hover, or transition). Also use it when an existing scene or animation is slow, janky, laggy on phones, flat, washed out, or over-glowing, in preference to generic Three.js best-practice lookups, because it diagnoses against measured budgets and fixes the art direction too. It finds the signature idea in the client's own material, picks the cheapest technique that lands it, builds with performance budgets and reduced-motion and no-WebGL fallbacks, then freezes frames, screenshots desktop and mobile, and measures draw calls before calling it done. Trigger phrasings: \"add a 3D hero\", \"make our logo liquid metal\", \"animated gradient background\", \"liquid glass nav\", \"this R3F scene is laggy\", \"why does my Three.js scene look flat\", \"make this animation feel better\", \"scroll-driven 3D story\", \"this dropdown feels cheap\". To redesign, restyle, or modernize a whole existing site or page, or make it feel modern, premium, or alive overall, use revamp-ui. Not for backend work."
 ---
 
 # 3D UI optimizer
@@ -91,7 +91,7 @@ Then capture with Playwright installed in the project (`npm i -D playwright`).
 node <skill>/scripts/capture.mjs http://localhost:3000 --t 0,1.2,4 --scroll 0.5,1 --out .evidence/shots
 ```
 
-It shoots desktop 1440 at DPR 1 and mobile 390 at DPR 2, each seeked time and scroll position, reduced motion, and a no-WebGL launch, and writes a manifest with console errors, readiness, the WebGL renderer, and the stats.
+It shoots desktop 1440 at DPR 1 and mobile 390 at DPR 2, each seeked time and scroll position, reduced motion, and a desktop no-WebGL launch, and writes a manifest with console errors, readiness, the WebGL renderer, and the stats.
 A page with no seek clock still captures, but every shot waits out `--timeout` and reports NOT-READY, which is itself a finding.
 If a Playwright or preview MCP is available instead, do the same steps through it.
 **Read every image.** Check that the frame shows what you meant (the intended bronze can render teal), that the headline reads over the effect, that mobile is composed rather than cropped, that the reduced-motion and no-WebGL frames look designed, and that t=0 is not blank.
@@ -107,7 +107,7 @@ When the user marks a region on a screenshot, map it to the code that draws it a
 
 ### 6. Report with the V ledger
 
-Write the ledger to the target repo's `.evidence/` in the shared format from `docs/specs/evidence-protocol.md`, one row per checkable claim.
+Write the ledger to the target repo's `.evidence/` in the shared format from `evidence-protocol.md` in this skill folder, one row per checkable claim.
 
 | id | assertion | status | evidence | expiry | risk |
 |---|---|---|---|---|---|

@@ -1,6 +1,4 @@
 """Pricing: turn a cart subtotal into an amount due after discount and tax.
-
-Part of the tiny checkout service used as a fix-issue eval fixture.
 """
 
 from cart import Cart

@@ -1,7 +1,8 @@
 # Spec: statistician
 
-Status: approved design, pre-implementation. Adversarially reviewed 2026-07-19; all 15
-findings resolved in this revision.
+Status: implemented (skill, gates, references, scripts, eval cases and fixtures); the
+with-skill vs baseline benchmark has no committed results. Design adversarially reviewed
+2026-07-19; all 15 findings resolved in that revision.
 Depends on: [evidence-protocol.md](evidence-protocol.md)
 
 ## Purpose
@@ -70,8 +71,8 @@ statistician/
     expected.md
 ```
 
-The two-stage benchmark definition lives in `evals/`; the shared runner/aggregator
-harness is repo-level (skill-creator tooling), so the skill payload stays lean.
+The eval cases, fixtures and judge rubric live in `evals/`; no runner is committed here
+(the plan is to reuse skill-creator tooling).
 
 Scripts replace judgment (baygent's `check_diagnostics.py` pattern - the LLM cannot
 rationalize numbers a script has already ruled on):
@@ -188,8 +189,8 @@ interpretation-affecting cleaning actions.
 - Provenance check (execution-log invariant above).
 - `causal_verb_scan.py` on the report draft.
 - Repeatability + robustness per matrix.
-- **Analyst–inspector = an adversarial-verify invocation** with packet type
-  "reproduce-from-plan": the packet is the pre-registered plan + execution log; the
+- **Analyst–inspector = an adversarial-verify invocation** with a
+  "reproduce-from-plan" packet: it holds the pre-registered plan + execution log; the
   verifier reproduces the workflow and diffs conclusions. (No duplicated machinery -
   adversarial-review finding 8.) Division of labor: inspector = reproduction fidelity;
   the closing adversarial-verify run = claim audit.
@@ -202,7 +203,7 @@ de-hedging); limitations include the tier disclosure.
 
 ## Benchmark (defined in evals/, run by the repo-level shared harness)
 
-PyMC Labs pattern: 5–8 tasks seeded with documented traps (fan-out join, day/month
+Specified, not yet run. PyMC Labs pattern: 5–8 tasks (3 eval cases exist today) seeded with documented traps (fan-out join, day/month
 dates, non-normal small-n comparison, Simpson's stratification, implicit multi-test scan,
 leakage bait, baseline bait). Two-stage scoring: binary viability gate + 0–5 rubric per
 dimension, scored by an **LLM judge whose prompt ships with the benchmark** (judge bias

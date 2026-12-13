@@ -23,7 +23,7 @@ If the environment cannot capture a real trace for something (a code path that d
 
 ## What ships in v1 (honest scope - state this to the user)
 
-v1 ships the **validated workflow, the hardened protocol, and a proven reference implementation** - not a one-command runtime binary. Concretely:
+v1 ships the **workflow, the hardened protocol, and a described reference implementation** (its code is not included) - not a one-command runtime binary. Concretely:
 
 - **You build the per-project capture adapter yourself**, following `references/protocol.md`, exactly as the described reference implementation did for a real Werkzeug commit. There is no general `capture` binary that works on an arbitrary repo unseen; the adapter is short, per-world, and always requires human review (see the security boundary below). `references/reference-implementation.md` describes the worked example inline as a self-contained template - the adapter shape, the capture-validate-build flow, and the trust gates - so you can imitate it from that file alone.
 - **A packaged general capture/build/check runtime and OS-sandbox receipts are the documented hardening layer, not a bundled artifact.** The protocol specifies them (schema v2, the sandbox-exec receipt, the `verify` gate); the reference implementation records honestly where it stops short (its receipts say `isolation: NONE - prototype`). Do not claim a runtime you did not build.

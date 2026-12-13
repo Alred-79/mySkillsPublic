@@ -1,6 +1,6 @@
 # Spec: adversarial-verify
 
-Status: approved design, pre-implementation
+Status: implemented (SKILL.md is authoritative); evals specified, no results committed
 Depends on: [evidence-protocol.md](evidence-protocol.md)
 
 ## Purpose
@@ -14,14 +14,14 @@ exists code-only (superpowers requesting-code-review), refute-mandates exist inl
 (GitHub doublecheck), claims-audits exist documents-only (fact-check v0.2 gist),
 anti-groupthink panels exist without fix loops (agent-review-panel). **No skill combines
 the reasoning-stripped packet + blind refuter + type routing + effort scaling + fresh-
-verifier fix loop.** Full comparison in the research notes of this repo's history.
+verifier fix loop.**
 
 ## Files
 
 ```
 adversarial-verify/
   SKILL.md                        # orchestration procedure
-  agents/adversarial-verifier.md  # hardened verifier agent definition (Claude Code)
+  agents/adversarial-verifier.md  # verifier agent definition; copy to ~/.claude/agents/ or .claude/agents/ to register it
   evals/                          # colocated evals (layout per evidence-protocol.md):
     evals.json                    #   cases; fixtures/ = seeded artifacts + clean controls;
     fixtures/  expected.md        #   expected.md = planted-defect ground truth
@@ -72,14 +72,14 @@ System prompt: job is to refute; "looks reasonable" is not evidence; agreeing ea
 nothing; empty findings require executed checks with outputs shown. Give it the named
 failure-mode taxonomy to hunt: ghost citation, quote drift, paraphrase inflation,
 overconfident specificity, temporal confusion, fabricated precision. Tools: Read, Grep,
-Glob, Bash, WebSearch, WebFetch - no edit tools. Optional: cross-model verifier for
-decorrelated blind spots.
+Glob, Bash, WebSearch, WebFetch - no edit tools. A cross-model verifier for
+decorrelated blind spots is an idea only: neither SKILL.md nor the agent file implements one
+(the agent uses `model: inherit`).
 
 ## Invocation
 
 `/adversarial-verify [target] [effort]` - no target = last substantive deliverable.
-Callable from other skills via `REQUIRED SUB-SKILL: adversarial-verify` (fix-issue and
-revamp-ui both chain into it).
+Callable from other skills as an optional closer (fix-issue and revamp-ui both chain into it).
 
 ## Evals & testing plan
 

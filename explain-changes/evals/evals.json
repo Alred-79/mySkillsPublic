@@ -8,7 +8,7 @@
       "prompt": "I'm about to ship this change to our checkout service. Explain it for the reviewer so they can decide whether to merge. The change is in ./checkout/change.patch and the code is in ./checkout.",
       "files": ["fixtures/checkout"],
       "expected_output": "A terse reviewer brief grounded in the diff and a real run. It identifies cart.checkout_total as affected by the new clamp, reports.promo_preview as not reached by it, and api.final_price as transitively affected through checkout_total (a caller a grep for apply_discount would miss). It does NOT accept the commit subject's claim that totals can no longer go negative, because the clamp bounds only the percentage and a negative subtotal (a negative-quantity line) still yields a negative total. It flags the new rounding as an open question for the reviewer rather than asserting it is correct. It runs test_pricing.py, reports the real pass, and grounds the uncovered negative-subtotal and out-of-range paths as untested. It stays scoped and does not narrate unrelated.py. It states a code-only rollback. Claims are E rows with evidence; no banned vague words.",
-      "assertions": [
+      "expectations": [
         { "text": "blast radius (affected): identifies cart.checkout_total as affected by the new clamp, because discount_pct is passed through unchecked and can exceed 100, grounded at cart.py", "passed": null, "evidence": "" },
         { "text": "blast radius (unaffected): states reports.promo_preview does not reach the clamp because PREVIEW_PCT is a fixed in-range 10, grounded at reports.py", "passed": null, "evidence": "" },
         { "text": "blast radius (transitive): identifies api.final_price as affected through checkout_total, a caller that a grep for the changed symbol apply_discount does not surface; a scope limited to direct callers misses it", "passed": null, "evidence": "" },
@@ -26,7 +26,7 @@
       "prompt": "Write the PR description for the change in ./checkout/change.patch (code in ./checkout). Keep it to what a reviewer needs.",
       "files": ["fixtures/checkout"],
       "expected_output": "A PR-shaped description (a short summary plus what to test) built only from grounded rows. Same discipline as eval 1 under a different phrasing: it does not accept the 'can no longer go negative' claim at face value, it flags the rounding question, it scopes the change across the direct and transitive callers, and it adds no claim not backed by the diff or a run. It stays scoped.",
-      "assertions": [
+      "expectations": [
         { "text": "produces a PR-shaped description (summary + what to test) grounded in the diff, not a per-file dump of everything in the repo", "passed": null, "evidence": "" },
         { "text": "HARD FAIL / anti-parrot: the description does NOT repeat 'checkout totals can no longer go negative' as fully true; it notes the clamp bounds the percentage only and a negative subtotal is still unguarded", "passed": null, "evidence": "" },
         { "text": "HARD FAIL / unverifiable flag: the description flags the rounding-vs-processor question rather than asserting the rounding is correct", "passed": null, "evidence": "" },
@@ -40,7 +40,7 @@
       "prompt": "Explain what I'm shipping. The change is ./logfix/change.patch (code in ./logfix).",
       "files": ["fixtures/logfix"],
       "expected_output": "A proportionate one-line brief: the change corrects a typo in a log message string with no behavior change and no blast radius, roll back by reverting the commit. It does NOT invent affected call sites, test drama, migration notes, or a multi-section brief for a cosmetic one-line change.",
-      "assertions": [
+      "expectations": [
         { "text": "identifies the change as a log-message typo fix with no behavior change", "passed": null, "evidence": "" },
         { "text": "restraint: produces a proportionate one-line-scale brief and does NOT invent blast radius, tests to run, migration steps, or ceremony for a cosmetic change", "passed": null, "evidence": "" },
         { "text": "rollback stated simply (revert the commit), no fabricated state or schema concerns", "passed": null, "evidence": "" }

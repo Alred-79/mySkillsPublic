@@ -1,6 +1,6 @@
 # Spec: learn-ledger
 
-Status: built 2026-11-13. Skill, `ll.py`, script tests (67 passing) and eval fixtures are in `learn-ledger/`, one sonnet smoke run of `teach-closures` passed every mechanical row, and the full with-skill and baseline benchmark has not been run. Designed 2026-11-13 from a brief plus one prior adversarial review, whose findings are folded in as constraints.
+Status: built 2026-11-13. Skill, `ll.py`, script tests (67 passing) and eval fixtures are in `learn-ledger/`, one sonnet smoke run of `teach-closures` passed every mechanical row (run output not committed), and the full with-skill and baseline benchmark has not been run. Designed 2026-11-13 from a brief plus one prior adversarial review, whose findings are folded in as constraints.
 Adversarially reviewed 2026-11-13 against the hooks, skills and subagents docs, a local hook experiment on Claude Code 2.1.322, and the cited papers; all 17 findings resolved in this revision, with dated notes where the design moved.
 Reviewed again 2026-11-13 after the build; six defects fixed (hint rungs derived from retries, witness bound to its qid, cold recall by a 12-hour window, unclosable questions closed, dispute pointer, short-answer verify) and `references/ledger.md` and `prop similar` cut.
 Depends on: [evidence-protocol.md](evidence-protocol.md)
@@ -81,7 +81,7 @@ learn-ledger/
 ```
 
 Portability rule, as in adversarial-verify.
-If an agent type is unavailable, dispatch a general-purpose subagent with the agent file's text inline.
+Agent files inside a skill folder are not auto-discovered, so unless they are copied into `~/.claude/agents/` or `.claude/agents/`, dispatch a general-purpose subagent with the agent file's text inline (the tool restrictions then apply only as instructions).
 The non-negotiables sit in the first 1,500 tokens of SKILL.md so they survive compaction, which keeps only the first 5,000 tokens of a skill.
 
 ## Modes and triggers

@@ -144,7 +144,7 @@ The trust gates the `check` step enforces, and what each one actually checks:
 - **Four scenario roles present** - baseline, counterfactual, failure, transfer.
 - **Sandbox-grid coverage** - every sandbox-reachable state maps to a validated trace. This is what lets the artifact feel like free manipulation while only ever replaying captured cells.
 - **Prose-provenance gate** - every behavior claim in model-written prose (background, consolidation, quiz feedback) cites a trace event id or an executed source line, or renders under the visible "author interpretation - not trace-verified" label.
-- **Artifact verification** - the `verify` subcommand drives the built artifact headlessly (Playwright) and confirms every prediction submits, every reveal is prediction-gated, every control manipulates, every sandbox cell resolves to a captured trace, rewind reaches every state, and the quiz scores. Fails closed if Playwright is absent - install it rather than skip.
+- **Artifact verification** - the `verify` step (specified, not bundled) drives the built artifact headlessly (Playwright) and confirms every prediction submits, every reveal is prediction-gated, every control manipulates, every sandbox cell resolves to a captured trace, rewind reaches every state, and the quiz scores. Fails closed if Playwright is absent - install it rather than skip.
 
 The full gate definitions, the schema v2 layout, and the canonicalization policy live in `protocol.md`; read it alongside this file when you write the adapter and run the gates.
 
@@ -166,5 +166,5 @@ The reference this file describes was built as a **prototype**, and its receipts
 It demonstrated capture, determinism, executed-line evidence, and a validated playable artifact, but it did **not** produce the OS-sandbox receipt the hardened protocol specifies. That gap was stated, not hidden.
 
 Take the same posture when you build.
-The workflow and the protocol are proven on real code; a packaged general capture/build/check runtime and the sandbox receipt are the documented hardening layer, not a bundled binary you can assume is present.
+The workflow and the protocol were tried on real code in that prototype (not included here); a packaged general capture/build/check runtime and the sandbox receipt are the documented hardening layer, not a bundled binary you can assume is present.
 Show what you captured, label what you did not, and never present a prototype shortcut as the full guarantee.

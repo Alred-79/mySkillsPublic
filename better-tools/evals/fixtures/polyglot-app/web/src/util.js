@@ -1,7 +1,4 @@
-// Utility helpers. Both lodash and underscore are imported across the codebase
-// (this file uses lodash; summarize.js uses underscore) for overlapping jobs -
-// map, groupBy, uniq. That overlap is the consolidation opportunity (gate 3/4):
-// keep one utility library, not two.
+// Utility helpers for dashboard rows.
 
 const _ = require("lodash");
 

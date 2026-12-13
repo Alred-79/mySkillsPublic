@@ -2,7 +2,7 @@
   "name": "polyglot-app-web",
   "version": "0.4.0",
   "private": true,
-  "description": "Web side of the better-tools eval fixture. Deps are seeded; see evals/expected.md for the per-dep ground truth.",
+  "description": "Web side of polyglot-app.",
   "scripts": {
     "build": "webpack --mode production",
     "test": "mocha 'src/**/*.test.js'",
