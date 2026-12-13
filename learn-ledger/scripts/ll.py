@@ -9,7 +9,7 @@ Environment
   LEARN_LEDGER_HOME       store directory (default ~/.learn-ledger)
   CLAUDE_CODE_SESSION_ID  set by Claude Code in Bash and hook subprocesses
   LL_NOW                  ISO timestamp override, for tests and evals only
-  LL_CLAUDE_PROJECTS      transcript root override (default ~/.claude/projects)
+  LL_CLAUDE_PROJECTS      transcript root override (default $CLAUDE_CONFIG_DIR/projects, else ~/.claude/projects)
 """
 from __future__ import annotations
 
@@ -556,7 +556,8 @@ def open_question(evs, session: str) -> dict | None:
 
 
 def transcript_files(session: str) -> list[Path]:
-    root = Path(os.environ.get("LL_CLAUDE_PROJECTS") or Path.home() / ".claude" / "projects")
+    root = Path(os.environ.get("LL_CLAUDE_PROJECTS")
+                or Path(os.environ.get("CLAUDE_CONFIG_DIR") or Path.home() / ".claude") / "projects")
     return sorted(root.glob(f"*/{session}.jsonl")) if root.exists() else []
 
 

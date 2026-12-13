@@ -5,7 +5,7 @@ hooks:
   UserPromptSubmit:
     - hooks:
         - type: command
-          command: 'for d in "$CLAUDE_PLUGIN_ROOT/skills/learn-ledger" "$CLAUDE_PLUGIN_ROOT/learn-ledger" "$CLAUDE_PROJECT_DIR/.claude/skills/learn-ledger" "$HOME/.claude/skills/learn-ledger"; do if [ -f "$d/scripts/ll.py" ]; then exec python3 "$d/scripts/ll.py" hook witness; fi; done; exit 0'
+          command: 'for d in "$CLAUDE_PLUGIN_ROOT/skills/learn-ledger" "$CLAUDE_PLUGIN_ROOT/learn-ledger" "$CLAUDE_PROJECT_DIR/.claude/skills/learn-ledger" "$CLAUDE_CONFIG_DIR/skills/learn-ledger" "$HOME/.claude/skills/learn-ledger"; do if [ -f "$d/scripts/ll.py" ]; then exec python3 "$d/scripts/ll.py" hook witness; fi; done; exit 0'
           timeout: 10
 ---
 
