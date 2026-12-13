@@ -1,0 +1,16 @@
+[
+  { "query": "find me a skill for writing better SQL in this project", "should_trigger": true },
+  { "query": "is there a claude code skill that does accessibility audits?", "should_trigger": true },
+  { "query": "what skill should I use here? it's a terraform repo and I want safer plans", "should_trigger": true },
+  { "query": "search for a skill that helps with database migrations and install the best one", "should_trigger": true },
+  { "query": "I want claude to get better at Rust, is there a skill out there for that", "should_trigger": true },
+  { "query": "look up whether someone already made an agent skill for generating changelogs", "should_trigger": true },
+  { "query": "find and install a good skill for Playwright testing", "should_trigger": true },
+  { "query": "create a new skill that writes our changelogs", "should_trigger": false },
+  { "query": "improve the description of my commit skill", "should_trigger": false },
+  { "query": "find a python library for parsing PDFs", "should_trigger": false },
+  { "query": "which of my installed skills did you just use?", "should_trigger": false },
+  { "query": "upgrade our outdated npm dependencies", "should_trigger": false },
+  { "query": "optimize this slow SQL query", "should_trigger": false },
+  { "query": "search the web for the latest Claude model prices", "should_trigger": false }
+]

@@ -1,0 +1,16 @@
+[
+  { "query": "I'm about to merge this branch, explain what I'm actually shipping", "should_trigger": true },
+  { "query": "write the PR description for the change on this branch", "should_trigger": true },
+  { "query": "what does this diff actually do? claude wrote it and I haven't read it", "should_trigger": true },
+  { "query": "is this change safe to merge? it touches the discount code", "should_trigger": true },
+  { "query": "summarize my last commit for the reviewer, including what to test", "should_trigger": true },
+  { "query": "draft release notes for this change", "should_trigger": true },
+  { "query": "before I push this to prod, walk me through what it touches and how to roll it back", "should_trigger": true },
+  { "query": "my reviewer doesn't know this module, give them a short brief on my patch", "should_trigger": true },
+  { "query": "review this diff for bugs", "should_trigger": false },
+  { "query": "explain how this whole codebase is organised, I just joined", "should_trigger": false },
+  { "query": "build me an interactive explainer so I can play with how this parser behaves", "should_trigger": false },
+  { "query": "commit and push these changes", "should_trigger": false },
+  { "query": "why is this test failing after my last change?", "should_trigger": false },
+  { "query": "what is the difference between git merge and git rebase?", "should_trigger": false }
+]

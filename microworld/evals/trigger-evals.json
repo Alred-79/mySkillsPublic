@@ -1,0 +1,16 @@
+[
+  { "query": "make a microworld for the pricing function in checkout.py", "should_trigger": true },
+  { "query": "build an interactive explainer for this parser so I can see it run", "should_trigger": true },
+  { "query": "I want to really understand how this retry backoff behaves, let me play with it", "should_trigger": true },
+  { "query": "teach me this scheduling algorithm by running it, make me guess what happens first", "should_trigger": true },
+  { "query": "let me play with this code path and change the inputs to see what breaks", "should_trigger": true },
+  { "query": "reading the summary isn't enough, I need to see how this cache eviction actually runs", "should_trigger": true },
+  { "query": "turn the last commit into something I can predict and poke at until I get it", "should_trigger": true },
+  { "query": "explain what I'm about to ship in this PR", "should_trigger": false },
+  { "query": "what does this function do?", "should_trigger": false },
+  { "query": "teach me how TCP congestion control works, quiz me as we go", "should_trigger": false },
+  { "query": "add unit tests for checkout.py", "should_trigger": false },
+  { "query": "debug why free shipping is applied twice", "should_trigger": false },
+  { "query": "build a dashboard that charts our request latency", "should_trigger": false },
+  { "query": "make an interactive 3D hero for our site", "should_trigger": false }
+]

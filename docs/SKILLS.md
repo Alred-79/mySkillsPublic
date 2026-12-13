@@ -17,6 +17,8 @@ A dispatched worker picks its skill from its own menu, so do not pass skill name
 | Editing CLAUDE.md, a skill or an agent prompt | `writing-for-agents` |
 | About to say work is done | `superpowers:verification-before-completion` |
 
+This table replaces superpowers' rule to invoke any skill that might apply.
+
 ## Every skill
 
 ### From this repo
