@@ -113,6 +113,8 @@ The Playwright and Context7 plugins are installed too. They add tools, not skill
 | `cost-optimizer`, `microworld` | engineering |
 | `skill-sourcer` | research |
 
+Every skill, when it is used and by whom: [docs/SKILLS.md](docs/SKILLS.md).
+
 ### Installing one skill
 
 **One skill**: drop its folder into `~/.claude/skills/` (personal) or `.claude/skills/` (project). Claude loads a skill by its `SKILL.md` and triggers it from the description.

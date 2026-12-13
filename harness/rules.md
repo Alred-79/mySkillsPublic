@@ -34,6 +34,20 @@
 
 Pass `model: opus` to a Sonnet worker only for the hard cases its description names.
 
+## Skills: what gets used when
+
+A dispatched worker picks its skill from its own menu, so do not pass skill names. In the main session, load a skill only when one of these fits:
+
+| When | Skill |
+|---|---|
+| Designing something new while the goal is still open | `superpowers:brainstorming` |
+| The user wants to learn or be taught | `learn-ledger` |
+| A bug or failing test you fix yourself | `fix-issue` |
+| "Verify this", "double-check that" | `adversarial-verify` |
+| Restyling an existing UI | `revamp-ui` |
+| New 3D, motion or visual effects | `3d-ui-optimizer` |
+| About to say work is done | `superpowers:verification-before-completion` |
+
 ## Context caps and handoffs
 
 - The main session compacts at 250k tokens, the orchestrator at 400k, and every subagent at 200k or less (its `autoCompactWindow`: Haiku 100k, Sonnet 120k to 150k, Opus and review 200k).
