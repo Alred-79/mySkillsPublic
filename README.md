@@ -38,7 +38,7 @@ Its eval seeds datasets with the traps LLMs fall for, join fan-out, Simpson's pa
 
 **[productionize](productionize/).**
 Where a code audit or security review reads the source for correctness and security, this targets the operational failure modes that surface only under real traffic, like retry amplification across layers, liveness probes that ping the database, lock-queue-blocking migrations, and exit-now SIGTERM handlers.
-It then writes runbooks, alert thresholds, and rollback triggers wired to the real code, and routes source security back to code-audit rather than duplicating it.
+It then writes runbooks, alert thresholds, and rollback triggers wired to the real code, and routes source security out rather than duplicating it.
 Its eval seeds a service with operational failures like a database-pinging liveness probe, a lock-queue migration, and an exit-now SIGTERM, plus clean decoys, and scores recall and false positives against a no-skill baseline.
 
 **[cost-optimizer](cost-optimizer/).**
@@ -47,7 +47,7 @@ It quantifies and fixes, and leaves live billing reconciliation to the tools tha
 Its eval seeds a polyglot app with cost anti-patterns alongside reliability-critical decoys it must not cut, and scores recall, false positives, and a hard fail for any dollar figure lacking a dated rate and a volume assumption.
 
 **[better-tools](better-tools/).**
-Where a dependency bot bumps a package to its next version, this recommends the genuinely better library or successor, consolidates overlapping dependencies, and modernizes what is abandoned or EOL, with every recommendation grounded in a live registry and health check rather than model memory, and it checks each pick against a live registry before recommending it.
+Where a dependency bot bumps a package to its next version, this recommends the genuinely better library or successor, consolidates overlapping dependencies, and modernizes what is abandoned or EOL, with every recommendation grounded in a live registry and health check rather than model memory.
 It proposes with a re-runnable verification recipe and leaves the migration to a human.
 Its eval mixes real swaps with poisoned bait, a permanently-invalid package name, an EOL dependency, and a trendy-but-immature one, and scores catching the real swaps, refusing the bait, and grounding every pick in a live registry check.
 
