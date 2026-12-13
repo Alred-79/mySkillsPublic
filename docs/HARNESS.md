@@ -15,7 +15,7 @@ Everything is recorded in `<config>/harness/manifest.json`. On the first run, `s
 
 | Where | What |
 |---|---|
-| `agents/` | 15 workers and the orchestrator from `agents/`, plus agents with frontmatter from skill folders (adversarial-verifier, learn-ledger-examiner, learn-ledger-distiller). A file of yours with the same name is moved to the backup and put back on uninstall. |
+| `agents/` | 14 workers and the orchestrator from `agents/`, plus agents with frontmatter from skill folders (adversarial-verifier, learn-ledger-examiner, learn-ledger-distiller). A file of yours with the same name is moved to the backup and put back on uninstall. |
 | `skills/` | The 12 skills in this repo, without their `evals/` folders, plus the 5 in `third-party/`. |
 | `harness/` | Usage guard, routing and rules hooks, `rules/`, the `cq` job queue, `menus.py`, `bin/claude-orchestrator`, and a launchd plist for the queue (written, never loaded). |
 | `settings.json` | PreToolUse and PostToolUse hooks for the guard and router, SessionStart and SubagentStart hooks that add the rules, a Stop hook that asks once for a wrap-up after a long run, a status line (only if you have none), `autoCompactWindow: 250000`, and `skillOverrides` that list six skills by name only (a setting you already made wins). Your other keys and hooks are kept. |
@@ -46,6 +46,9 @@ An agent's `autoCompactWindow` can only lower the session's window, and it is ig
 
 - Python 3 and the `claude` CLI on PATH. Without the CLI, plugins are skipped and the menus shrink to match.
 - The job queue runs only while its scheduler is loaded. On macOS the installer prints the `launchctl` command; elsewhere, run `cq tick` from cron every 5 minutes. Queue notifications use `osascript` and are skipped where it is missing.
+- A queued run without `--edits` gets only Read, Grep, Glob, WebSearch and WebFetch, with no MCP servers, skills or subagents, so allow rules such as `Bash(*)` cannot let it write. With `--edits` it gets your normal tools and allow rules, and file edits in `--cwd` are accepted.
+- A job is `done` only if the run ends its reply with `STATUS: DONE`; otherwise it is retried, carried on from its handoff note, or left `blocked` (see `cq list`; `cq retry <name>` runs it again). The queue saves the handoff note from the reply.
+- A failed run is put down to the usage limit at most 4 times per job; after that it counts as an attempt. Accounts billed per token have no plan windows, so their jobs start without waiting.
 - learn-ledger runs in the main session and is in no worker menu. Its post-commit hooks are opt-in: `python3 <config>/skills/learn-ledger/scripts/ll.py hook install --print`.
 - Not tested by the installer's checks: signing in, the launchd scheduler running jobs, live agent spawning and hook firing inside a real session.
 

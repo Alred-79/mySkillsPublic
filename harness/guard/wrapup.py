@@ -8,7 +8,17 @@ import json, re, sys
 
 MANY_CALLS = 15
 # A server left running on purpose never finishes, so it does not count as work still in flight.
-SERVER = re.compile(r'\b(dev|serve|server|start|watch|preview|runserver|http\.server|uvicorn|vite|flask run)\b')
+# Matched where a server is launched, so that `--start-epoch 3` or `--split dev` is not one.
+SERVER = re.compile(r'''
+      \b(npm|pnpm|yarn|bun|make)\b[^;&|]*?[\s:](dev|start|serve|watch|preview)(?![\w-])
+    | \b(npx|next|nuxt|astro|remix|wrangler|netlify|vercel|ng|hugo|mkdocs|jekyll|firebase|webpack|cargo)\s+
+      (dev|start|serve|server|watch|preview)(?![\w-])
+    | (^|[;&|]\s*)serve\s
+    | \b(http\.server|runserver|uvicorn|gunicorn|flask\s+run|rails\s+(s|server))(?![\w-])
+    | \bvite(?![\w.-]|\s+build)
+    | (?<!\S)--watch(?![\w-])
+    | \bserver\.(js|ts|mjs|cjs|py)\b
+''', re.X)
 HEADING = re.compile(r'(?mi)^#{1,3}\s*wrap-?up\b')
 REASON = ('This run used subagents or many steps, and the user may be coming back to it cold. End with a short '
           '"## Wrap-up" that stands on its own: You asked, Result, State now, Needs you, Worth knowing (include '

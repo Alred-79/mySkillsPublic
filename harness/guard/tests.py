@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Offline tests: python3 <this folder>/tests.py  (no model calls)."""
-import datetime, json, os, stat, subprocess, sys, tempfile, time, unittest
+import datetime, json, os, stat, subprocess, sys, tempfile, time, unittest, zoneinfo
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 TMP = tempfile.mkdtemp()
@@ -25,6 +25,12 @@ class Usage(unittest.TestCase):
         self.assertEqual((d['session']['pct'], d['week']['pct']), (6.0, 59.0))
         t = datetime.datetime.fromtimestamp(d['week']['resets_at'])
         self.assertEqual((t.month, t.day, t.hour, t.minute), (12, 15, 5, 30))
+
+    def test_reset_time_uses_the_printed_zone(self):
+        now = datetime.datetime(2026, 12, 13, 12, 0)
+        for zone in ('Asia/Tokyo', 'America/Los_Angeles'):
+            want = datetime.datetime(2026, 12, 15, 5, 0, tzinfo=zoneinfo.ZoneInfo(zone)).timestamp()
+            self.assertEqual(usage.reset_epoch(f'resets Dec 15 at 5am ({zone})', now), want, zone)
 
     def test_expired_window_is_empty(self):
         self.assertEqual(usage.percent(data(99, resets=time.time() - 5), 'session'), 0.0)
@@ -88,14 +94,20 @@ class Queue(unittest.TestCase):
         fake = os.path.join(self.bin, 'claude')
         open(fake, 'w').write(f'''#!{sys.executable}
 import json, os, sys
+pct_file = os.environ.get('FAKE_LOG', '') + '.pct'
 if sys.argv[2] == '/usage':
-    print(json.dumps({{'result': 'Current session: %s%% used\\nCurrent week (all models): 10%% used' % os.environ.get('FAKE_PCT', '5')}}))
+    pct = open(pct_file).read() if os.path.exists(pct_file) else os.environ.get('FAKE_PCT', '5')
+    usual = 'Current session: %s%% used\\nCurrent week (all models): 10%% used' % pct
+    print(json.dumps({{'result': os.environ.get('FAKE_USAGE', usual)}}))
 else:
     open(os.environ['FAKE_LOG'], 'a').write(json.dumps([sys.argv[1:], os.environ.get('CLAUDE_UNATTENDED')]) + '\\n')
     fail = os.environ.get('FAKE_FAIL')
+    if os.environ.get('FAKE_PCT_AFTER'):
+        open(pct_file, 'w').write(os.environ['FAKE_PCT_AFTER'])
     if os.environ.get('FAKE_HANDOFF'):
         open(os.path.join(sys.argv[sys.argv.index('--add-dir') + 1], 'handoff.md'), 'w').write('left to do')
-    print(json.dumps({{'result': 'boom' if fail else 'done', 'is_error': bool(fail),
+    reply = os.environ.get('FAKE_RESULT', 'boom' if fail else 'did it\\nSTATUS: DONE')
+    print(json.dumps({{'result': reply, 'is_error': bool(fail),
                       'terminal_reason': os.environ.get('FAKE_REASON', 'completed')}}))
     sys.exit(1 if fail else 0)
 ''')
@@ -151,6 +163,60 @@ else:
             self.cq('tick')
             self.assertEqual(self.status(name), 'done')
 
+    def test_jobs_without_edits_get_no_write_tools(self):
+        self.cq('add', 'ro', '--then', 'x', '--cwd', TMP)
+        self.cq('tick')
+        argv = self.calls()[0][0]
+        tools = argv[argv.index('--tools') + 1].split(',')
+        self.assertFalse({'Bash', 'Write', 'Edit', 'NotebookEdit', 'Agent', 'Monitor', 'default'} & set(tools), tools)
+        self.assertIn('--strict-mcp-config', argv)
+        self.assertIn('--disable-slash-commands', argv)
+        self.cq('add', 'rw', '--then', 'x', '--cwd', TMP, '--edits')
+        self.cq('tick')
+        self.assertNotIn('--tools', self.calls()[1][0])
+
+    def test_handoff_in_the_reply_is_saved_by_the_queue(self):
+        self.cq('add', 'h', '--then', 'x', '--cwd', TMP)
+        self.cq('tick', FAKE_RESULT='left to do: step 2\nSTATUS: HANDOFF')
+        self.assertEqual(self.status('h'), 'waiting')
+        self.assertIn('step 2', open(os.path.join(self.q, 'h', 'handoff.md')).read())
+        self.cq('tick')
+        self.assertIn('step 2', self.calls()[1][0][1])
+        self.assertEqual(self.status('h'), 'done')
+        self.cq('add', 'after', '--then', 'x', '--cwd', TMP)   # the note written below the marker
+        self.cq('tick', FAKE_RESULT='STATUS: HANDOFF\n\nHandoff note: step 2')
+        self.assertEqual(self.status('after'), 'waiting')
+
+    def test_blocked_or_unconfirmed_run_is_not_done(self):
+        for name, reply in (('denied', 'I may not write.\n**STATUS: BLOCKED** needs Bash'),
+                            ('silent', 'I could not do it, permission denied.')):
+            self.cq('add', name, '--then', 'x', '--cwd', TMP)
+            self.cq('tick', FAKE_RESULT=reply)
+            self.cq('tick')
+            self.assertEqual(self.status(name), 'blocked', name)
+        self.assertEqual(len(self.calls()), 2)  # not rerun
+        self.cq('retry', 'denied')
+        self.cq('tick')
+        self.assertEqual(self.status('denied'), 'done')
+
+    def test_retries_are_capped_when_usage_is_high_after_a_failure(self):
+        for name, env in (('full', {'FAKE_PCT_AFTER': '90'}), ('says', {'FAKE_RESULT': 'hit your usage limit'})):
+            self.cq('add', name, '--then', 'x', '--cwd', TMP)
+            before = len(self.calls())
+            for _ in range(12):
+                if os.path.exists(self.log + '.pct'):
+                    os.remove(self.log + '.pct')   # the window reset
+                self.cq('tick', FAKE_FAIL='1', **env)
+            self.assertEqual(self.status(name), 'failed', name)
+            self.assertLessEqual(len(self.calls()) - before, 6, name)
+
+    def test_accounts_without_plan_percentages_have_room(self):
+        self.cq('add', 'api', '--then', 'x', '--cwd', TMP)
+        self.cq('tick', FAKE_USAGE='Failed to load usage data')
+        self.assertEqual(self.calls(), [])   # unknown is not the same as unlimited
+        self.cq('tick', FAKE_USAGE='Total cost:            $0.0000\nTotal duration (API):  0s')
+        self.assertEqual(self.status('api'), 'done')
+
     def test_after_file(self):
         marker = os.path.join(self.q, 'marker')
         self.cq('add', 'f', '--then', 'x', '--cwd', TMP, '--after', marker)
@@ -204,6 +270,113 @@ class Wrapup(unittest.TestCase):
         self.assertIsNone(self.stop(long_run, background_tasks=[{'type': 'local_agent', 'status': 'running'}]))
         self.assertIsNotNone(self.stop(long_run, background_tasks=[{'type': 'shell', 'command': 'npm run dev'}]))
         self.assertIsNone(self.stop(long_run, background_tasks=None))
+
+    def test_only_real_servers_are_ignored(self):
+        def busy(command):
+            data = self.stop([self.PROMPT, self.calls('Agent')], background_tasks=[{'type': 'shell', 'command': command}])
+            return data is None
+        for command in ('npm run dev', 'npm start', 'yarn start:dev', 'pnpm --filter web dev', 'next dev -p 3000', 'vite', 'python3 -m http.server 8000', 'python manage.py runserver', 'uvicorn app:app --reload', 'flask run', 'npx serve -s build', 'node server.js', 'tsc --watch', 'mkdocs serve', 'cd web && npm run preview'):
+            self.assertFalse(busy(command), command)
+        for command in ('python train.py --start-epoch 3', 'python eval.py --split dev', 'vite build', 'pytest test_server.py', 'python sync.py --server-url http://x', './run_benchmark.sh --no-watch', 'python preview_report.py'):
+            self.assertTrue(busy(command), command)
+
+
+ROOT = os.path.dirname(os.path.dirname(HERE))
+
+@unittest.skipUnless(os.path.isdir(os.path.join(ROOT, 'third-party')), 'needs the repo, not an installed copy')
+class Installer(unittest.TestCase):
+    def setUp(self):
+        self.base = tempfile.mkdtemp(dir=TMP)
+        self.cfg = os.path.join(self.base, 'cfg')
+        self.bin = os.path.join(self.base, 'bin')
+        for d in (self.cfg, self.bin, os.path.join(self.base, 'home')):
+            os.makedirs(d)
+        self.fake('')
+        self.env = dict(os.environ, HOME=os.path.join(self.base, 'home'), PATH=self.bin + os.pathsep + os.environ['PATH'])
+
+    def fake(self, body):
+        path = os.path.join(self.bin, 'claude')
+        with open(path, 'w') as f:
+            f.write(f'#!{sys.executable}\nimport os, signal, sys, time\n{body}\n')
+        os.chmod(path, 0o755)
+
+    def install(self, *args):
+        return subprocess.run([sys.executable, os.path.join(ROOT, 'harness', 'install.py'), '--config-dir', self.cfg,
+                               *args], env=self.env, capture_output=True, text=True, timeout=120)
+
+    def put(self, rel, text):
+        path = os.path.join(self.cfg, rel)
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        with open(path, 'w') as f:
+            f.write(text)
+        return path
+
+    def files(self):
+        return {os.path.relpath(os.path.join(d, f), self.cfg): open(os.path.join(d, f)).read()
+                for d, _, names in os.walk(self.cfg) for f in names
+                if not os.path.relpath(d, self.cfg).startswith('backups')}
+
+    def test_interrupted_first_install_can_still_restore(self):
+        self.put('skills/adversarial-verify/SKILL.md', 'USER ORIGINAL')
+        self.put('agents/worker-sonnet.md', 'USER AGENT')
+        self.put('settings.json', '{"model": "x"}\n')
+        before = self.files()
+        self.fake('os.kill(os.getppid(), signal.SIGINT); time.sleep(5)')
+        first = self.install()
+        self.assertEqual(first.returncode, 130, first.stderr)
+        self.assertIn('interrupted', first.stdout)
+        self.assertEqual(self.install('--skip-plugins').returncode, 0)
+        self.fake('')   # uninstall asks claude to remove the plugin that was being installed
+        self.assertEqual(self.install('--uninstall').returncode, 0)
+        self.assertEqual(self.files(), before)
+
+    def test_plugin_timeout_does_not_stop_the_install(self):
+        sys.path.insert(0, os.path.join(ROOT, 'harness'))
+        import install
+        from unittest import mock
+        def slow(args, **kw):
+            raise subprocess.TimeoutExpired(args, 600)
+        with mock.patch.object(install.subprocess, 'run', slow), mock.patch.dict(os.environ, PATH=self.env['PATH']), \
+                mock.patch.object(install, 'log', lambda *_: None):
+            install.Install(self.cfg, False).run()
+            self.assertTrue(os.path.exists(os.path.join(self.cfg, 'CLAUDE.md')))
+            install.uninstall(self.cfg)
+        self.assertEqual(self.files(), {})
+
+    def test_hooks_of_a_hand_installed_copy_are_not_doubled(self):
+        hooks = {'PreToolUse': [], 'Stop': []}
+        for event, name in (('PreToolUse', 'guard.py'), ('PreToolUse', 'route.py'), ('Stop', 'wrapup.py')):
+            with open(os.path.join(HERE, name)) as f:
+                path = self.put(f'guard/{name}', f.read())
+            hooks[event].append({'hooks': [{'type': 'command', 'command': f'/usr/bin/python3 {path}'}]})
+        mine = self.put('guard/context.py', '"""A script of my own."""\n')
+        hooks['PreToolUse'].insert(1, {'hooks': [{'type': 'command', 'command': f'python3 "{mine}"'}]})
+        self.put('settings.json', json.dumps({'hooks': hooks}, indent=4) + '\n')
+        before = self.files()
+        for _ in range(2):
+            self.assertEqual(self.install('--skip-plugins').returncode, 0)
+        with open(os.path.join(self.cfg, 'settings.json')) as f:
+            text = f.read()
+        for name in ('guard.py', 'route.py', 'wrapup.py'):
+            self.assertNotIn(os.path.join(self.cfg, 'guard', name), text)
+        self.assertIn(mine, text)
+        self.assertEqual(self.install('--uninstall').returncode, 0)
+        self.assertEqual(self.files(), before)
+
+    def test_unload_hint_only_for_this_config_dir(self):
+        plist = os.path.join(self.base, 'home', 'Library', 'LaunchAgents', 'local.claude-queue.plist')
+        os.makedirs(os.path.dirname(plist))
+        for target, shown in (('/elsewhere', False), (os.path.join(self.cfg, 'harness', 'guard', 'cq'), True)):
+            with open(plist, 'w') as f:
+                f.write(f'<string>{target}</string>')
+            self.install('--skip-plugins')
+            out = self.install('--uninstall').stdout
+            self.assertEqual('launchctl unload' in out, shown and sys.platform == 'darwin', target)
+
+    def test_documented_worker_count(self):
+        workers = [f for f in os.listdir(os.path.join(ROOT, 'agents')) if f.endswith('.md') and f != 'orchestrator.md']
+        with open(os.path.join(ROOT, 'docs', 'HARNESS.md')) as f:
+            self.assertIn(f'{len(workers)} workers and the orchestrator', f.read())
 
 
 if __name__ == '__main__':

@@ -87,3 +87,20 @@ Total: 52 rows.
 - assumption_gate / bayes_diagnostics behaviour; microworld pricing values; run_sim.py end to end.
 - 3d-ui-optimizer third-party claims (taste-skill blind study, "Known-wrong advice in the installed skills", bundle sizes); skill-sourcer 87% figure (arXiv 2607.02357, hedged in trial.md, unhedged in SKILL.md) and incumbent comparisons.
 - Python 3.15 release date and supported range in better-tools/evals/expected.md were updated by the audit without a source fetch in this pass; recheck against devguide.python.org.
+
+## Harness fixes (2026-12-13)
+
+Found by an adversarial review; each has a test in `harness/guard/tests.py`.
+
+| Where | Claim or expectation | What was true | Fix |
+|---|---|---|---|
+| install.py | Uninstall puts your files back | Not after an interrupted first install and a rerun | Manifest saved after every change; plugin timeouts and Ctrl-C handled |
+| guard/cq | Runs without `--edits` cannot change files | Allow rules such as `Bash(*)` let them | Write and code-running tools are not loaded |
+| guard/cq | A job hands off through `handoff.md` | Runs could not write it under `.claude`, and were marked done | The queue saves the note; `done` needs `STATUS: DONE` |
+| guard/cq | A failing job is retried twice | Unlimited when usage was high or the output said "usage limit" | Capped |
+| guard/usage.py | Queue works on any account | Never ran without plan percentages | Token-billed accounts count as having room |
+| guard/usage.py | Reset times are read correctly | The printed time zone was ignored | Zone applied |
+| guard/wrapup.py | Skips only running servers | `--start-epoch` and `--split dev` matched | Matches launch commands |
+| install.py | Safe over a hand-installed copy | Hooks ran twice; unload hint shown for other config dirs | Copies set aside and restored; hint checks the plist |
+| docs/HARNESS.md | 15 workers | 14 | Corrected |
+

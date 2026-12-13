@@ -15,7 +15,7 @@ What it touches, all recorded in <config>/harness/manifest.json so uninstall can
   plugins                     third-party plugins from harness/plugins.json, installed from their own sources
 It never loads the scheduler; the summary says how to.
 """
-import argparse, datetime, json, os, re, shutil, subprocess, sys
+import argparse, datetime, json, os, re, shlex, shutil, subprocess, sys
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(REPO, 'harness'))
@@ -31,6 +31,7 @@ SKILL_OVERRIDES = {name: 'name-only' for name in
                    ('prototype', 'better-tools', 'productionize', 'microworld', 'browser-qa', 'database-migrations')}
 GUARD_FILES = ['guard.py', 'route.py', 'context.py', 'wrapup.py', 'usage.py', 'statusline.py', 'cq', 'tests.py']
 RULE_FILES = ['shared.md', 'orchestrator.md', 'subagent.md']
+HOOK_SCRIPTS = ['guard.py', 'route.py', 'context.py', 'wrapup.py']
 
 
 def log(msg):
@@ -51,6 +52,42 @@ def write_json(path, data):
         json.dump(data, f, indent=2)
         f.write('\n')
     os.replace(tmp, path)
+
+
+def claude_cli(args, env):
+    """Run a `claude plugin` command; None if it timed out."""
+    try:
+        return subprocess.run(args, capture_output=True, text=True, env=env, timeout=600)
+    except subprocess.TimeoutExpired:
+        return None
+
+
+def why_failed(r):
+    return 'timed out' if r is None else (r.stderr or r.stdout).strip()[:200]
+
+
+def docstring_line(path):
+    try:
+        with open(path, errors='replace') as f:
+            return next((line.strip() for line in f if line.startswith('"""')), None)
+    except OSError:
+        return None
+
+
+def is_hand_installed(command, cfg):
+    """Whether a hook command runs a copy of our hook script from <config>/guard, outside the harness dir."""
+    try:
+        words = shlex.split(command)
+    except ValueError:
+        return False
+    for word in words:
+        path = os.path.expanduser(os.path.expandvars(word))
+        name = os.path.basename(path)
+        if name in HOOK_SCRIPTS and os.path.realpath(os.path.dirname(path)) == os.path.realpath(
+                os.path.join(cfg, 'guard')):
+            ours = docstring_line(os.path.join(REPO, 'harness', 'guard', name))
+            return ours is not None and docstring_line(path) == ours
+    return False
 
 
 def repo_skills():
@@ -97,22 +134,32 @@ class Install:
         self.first = self.m is None
         if self.first:
             stamp = datetime.datetime.now().strftime('%Y%m%d-%H%M%S')
-            self.m = {'version': 1, 'backup_dir': os.path.join(self.cfg, 'backups', f'harness-{stamp}'),
+            backup, n = os.path.join(self.cfg, 'backups', f'harness-{stamp}'), 1
+            while os.path.exists(backup):  # never share one with an earlier run
+                n += 1
+                backup = os.path.join(self.cfg, 'backups', f'harness-{stamp}-{n}')
+            self.m = {'version': 1, 'backup_dir': backup,
                       'skills': [], 'agents': [], 'replaced': {}, 'settings_prev': {}, 'settings_original': None,
                       'statusline_added': False, 'plugins_added': [], 'marketplaces_added': [],
                       'claude_md_created': False, 'overrides_added': []}
         self.backup = self.m['backup_dir']
 
     # ---- helpers
+    def save(self):
+        """Written after every change, so that an interrupted install can be rerun or uninstalled."""
+        write_json(self.mpath, self.m)
+
     def keep_original(self, path):
         """Before first replacing a file or folder we did not create, move it into the backup dir."""
-        if not os.path.lexists(path) or path in self.m['replaced']:
+        saved = self.m['replaced'].get(path)
+        if not os.path.lexists(path) or (saved and os.path.lexists(saved)):
             return
         rel = os.path.relpath(path, self.cfg)
         dest = os.path.join(self.backup, 'replaced', rel)
         os.makedirs(os.path.dirname(dest), exist_ok=True)
-        shutil.move(path, dest)
         self.m['replaced'][path] = dest
+        self.save()  # recorded before the move; uninstall skips a record whose move never happened
+        shutil.move(path, dest)
         log(f'  kept your existing {rel} in the backup dir')
 
     def hook_cmd(self, script):
@@ -173,6 +220,7 @@ class Install:
             if name not in self.m['skills']:
                 self.keep_original(dst)
                 self.m['skills'].append(name)
+                self.save()
             if os.path.lexists(dst):
                 shutil.rmtree(dst) if os.path.isdir(dst) and not os.path.islink(dst) else os.remove(dst)
             shutil.copytree(src, dst,
@@ -187,6 +235,7 @@ class Install:
             if name not in self.m['agents']:
                 self.keep_original(dst)
                 self.m['agents'].append(name)
+                self.save()
             with open(src) as f:
                 text = f.read()
             with open(dst, 'w') as f:
@@ -205,24 +254,33 @@ class Install:
         for name, source in spec.get('marketplaces', {}).items():
             if name in known:
                 continue
-            r = subprocess.run([claude, 'plugin', 'marketplace', 'add', source, '--scope', 'user'],
-                               capture_output=True, text=True, env=env, timeout=600)
-            if r.returncode == 0:
-                self.m['marketplaces_added'].append(name)
-            else:
-                log(f'  marketplace {name}: failed ({(r.stderr or r.stdout).strip()[:200]})')
+            added = self.m['marketplaces_added']
+            if name not in added:
+                added.append(name)  # recorded first: an interrupted add may still have happened
+                self.save()
+            r = claude_cli([claude, 'plugin', 'marketplace', 'add', source, '--scope', 'user'], env)
+            if r is None or r.returncode != 0:
+                log(f'  marketplace {name}: failed ({why_failed(r)})')
+                if r is not None:
+                    added.remove(name)
+                    self.save()
         installed = load_json(os.path.join(self.cfg, 'plugins', 'installed_plugins.json'), {}).get('plugins', {})
         ok, failed = 0, []
         for p in spec.get('plugins', []):
             if p['id'] in installed:
                 continue
-            r = subprocess.run([claude, 'plugin', 'install', p['id'], '--scope', 'user'],
-                               capture_output=True, text=True, env=env, timeout=600)
-            if r.returncode == 0:
-                self.m['plugins_added'].append(p['id'])
+            added = self.m['plugins_added']
+            if p['id'] not in added:
+                added.append(p['id'])
+                self.save()
+            r = claude_cli([claude, 'plugin', 'install', p['id'], '--scope', 'user'], env)
+            if r is not None and r.returncode == 0:
                 ok += 1
             else:
                 failed.append(p['id'])
+                if r is not None:  # after a timeout it may be half installed, so uninstall still tries it
+                    added.remove(p['id'])
+                    self.save()
         log(f'  plugins: {ok} installed, {len(spec.get("plugins", [])) - ok - len(failed)} already present'
             + (f', failed: {" ".join(failed)} (rerun later; the harness works without them)' if failed else ''))
 
@@ -247,10 +305,29 @@ class Install:
                 self.m.setdefault('overrides_added', []).append(name)
         hooks = s.setdefault('hooks', {})
         strip_our_hooks(hooks, self.h)
+        self.set_aside_copies(hooks)
         for event, groups in self.our_hooks().items():
             hooks.setdefault(event, []).extend(groups)
+        self.save()  # what settings.json held before, recorded before it changes
         write_json(path, s)
         log('  settings.json: hooks, status line and autoCompactWindow 250000 merged')
+
+    def set_aside_copies(self, hooks):
+        """Hooks that run a hand-installed copy of these scripts would run twice; uninstall puts them back."""
+        replaced = self.m.setdefault('hooks_replaced', [])
+        for event in list(hooks):
+            kept = []
+            for i, group in enumerate(hooks[event]):
+                inner = group.get('hooks', [])
+                copies = [h for h in inner if is_hand_installed(h.get('command', ''), self.cfg)]
+                if not copies:
+                    kept.append(group)
+                    continue
+                replaced.append([event, i, dict(group, hooks=copies)])
+                log(f'  settings.json: {event} hook on your own copy of the guard replaced (uninstall restores it)')
+                if len(copies) < len(inner):
+                    kept.append(dict(group, hooks=[h for h in inner if h not in copies]))
+            hooks[event] = kept
 
     def snapshot(self):
         """On the first run, back up settings.json and CLAUDE.md before anything (plugin installs included) edits them."""
@@ -279,20 +356,28 @@ class Install:
         log('  CLAUDE.md: rules block written')
 
     def run(self):
+        try:
+            self.steps()
+        except KeyboardInterrupt:
+            log('\nInstall interrupted. Run it again to finish, or with --uninstall to undo what was done.')
+            sys.exit(130)
+
+    def steps(self):
         log(f'Installing the coding harness into {self.cfg}')
         os.makedirs(self.h, exist_ok=True)
         self.snapshot()
+        self.save()
         self.files()
         self.skills()
         self.agents()
         self.plugins()
         self.settings()
         self.claude_md()
-        write_json(self.mpath, self.m)
+        self.save()
         missing = menus.regenerate(self.cfg, self.m['agents'])
         if missing:
             log('  menus: no installed skill by these names, left out: ' + ' '.join(sorted(missing)))
-        write_json(self.mpath, self.m)
+        self.save()
         log(f'Done. Backup of what was there before: {self.backup}')
         log(f'Big multi-part jobs: {os.path.join(self.h, "bin", "claude-orchestrator")}')
         if sys.platform == 'darwin':
@@ -330,12 +415,11 @@ def uninstall(cfg):
     claude = shutil.which('claude')
     env = dict(os.environ, CLAUDE_CONFIG_DIR=cfg)
     for pid in reversed(m['plugins_added']):
-        if claude:
-            subprocess.run([claude, 'plugin', 'uninstall', pid, '--scope', 'user'],
-                           capture_output=True, env=env, timeout=600)
+        if claude and claude_cli([claude, 'plugin', 'uninstall', pid, '--scope', 'user'], env) is None:
+            log(f'  plugin {pid}: uninstall timed out; remove it with /plugin')
     for name in reversed(m['marketplaces_added']):
-        if claude:
-            subprocess.run([claude, 'plugin', 'marketplace', 'remove', name], capture_output=True, env=env, timeout=600)
+        if claude and claude_cli([claude, 'plugin', 'marketplace', 'remove', name], env) is None:
+            log(f'  marketplace {name}: removal timed out; remove it with /plugin')
     for name in m['skills']:
         p = os.path.join(cfg, 'skills', name)
         if os.path.isdir(p) and not os.path.islink(p):
@@ -360,6 +444,8 @@ def uninstall(cfg):
     s = load_json(spath, None)
     if s is not None:
         strip_our_hooks(s.get('hooks', {}), h)
+        for event, i, group in m.get('hooks_replaced', []):
+            s.setdefault('hooks', {}).setdefault(event, []).insert(i, group)
         if not s.get('hooks'):
             s.pop('hooks', None)
         for key, value in m['settings_prev'].items():
@@ -400,7 +486,12 @@ def uninstall(cfg):
                 f.write(text + '\n')
     shutil.rmtree(h)
     log(f'Done. The backup dir is left in place: {m["backup_dir"]}')
-    if sys.platform == 'darwin' and os.path.exists(os.path.expanduser('~/Library/LaunchAgents/local.claude-queue.plist')):
+    plist = os.path.expanduser('~/Library/LaunchAgents/local.claude-queue.plist')
+    loaded = ''
+    if os.path.exists(plist):
+        with open(plist, errors='replace') as f:
+            loaded = f.read()
+    if sys.platform == 'darwin' and os.path.join(h, 'guard') + os.sep in loaded:  # not another dir's scheduler
         log('If you loaded the scheduler: launchctl unload ~/Library/LaunchAgents/local.claude-queue.plist '
             '&& rm ~/Library/LaunchAgents/local.claude-queue.plist')
 

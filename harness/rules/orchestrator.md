@@ -66,6 +66,6 @@ One round only. Fix what the review shows would take a wrong action or state som
 ## Long jobs and usage limits
 
 - Never wait on a long job by polling. Queue it with `{{HARNESS}}/guard/cq run <name> --then "<what to decide>" --cwd <dir> -- <command>` and end the turn. Queued work runs only while the queue scheduler is loaded (the installer prints how); otherwise run `cq tick` yourself.
-- Queued runs cannot change files unless the job is created with `--edits`; add it only when the follow-up must edit code.
+- Queued runs are read-only (no file changes, no commands) unless the job is created with `--edits`; add it only when the follow-up must change files or run commands.
 - A usage guard keeps a reserve of the 5-hour and weekly limits. At 90% of the 5-hour window (95% of the week) it blocks new subagents; finish the step, write a handoff note, and queue the rest with `{{HARNESS}}/guard/cq add <name> --cwd <dir> --then "<instructions that point at the note>"`.
 - Check usage with `claude -p "/usage"`.

@@ -36,8 +36,8 @@ def once(data, name):
         return False
 
 
-UNATTENDED_WRAP = ('. Keep the reserve: start no new work. Write what is done and what is left to the handoff file '
-                   'named in your task, then stop. The queue carries on after the reset.')
+UNATTENDED_WRAP = ('. Keep the reserve: start no new work. Note what is done and what is left, hand off the way your '
+                   'task says, and stop. The queue carries on after the reset.')
 
 
 def decide(hook, data, unattended):

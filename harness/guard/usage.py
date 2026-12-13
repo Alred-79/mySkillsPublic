@@ -13,14 +13,21 @@ def claude_bin():
 
 
 def reset_epoch(text, now=None):
-    """'resets Dec 12 at 11pm (America/New_York)' -> epoch seconds (machine-local time zone)."""
+    """'resets Dec 12 at 11pm (America/New_York)' -> epoch seconds. The printed zone wins; else machine-local."""
     m = re.search(r'resets (\w{3}) (\d+) at (\d+)(?::(\d+))?\s*([ap]m)', text)
     if not m or m.group(1) not in MONTHS:
         return None
     now = now or datetime.datetime.now()
     hour = int(m.group(3)) % 12 + (12 if m.group(5) == 'pm' else 0)
     when = datetime.datetime(now.year, MONTHS.index(m.group(1)) + 1, int(m.group(2)), hour, int(m.group(4) or 0))
-    if when < now - datetime.timedelta(days=30):
+    zone = re.match(r'\s*\(([^)]+)\)', text[m.end():])
+    if zone:
+        try:
+            import zoneinfo  # Python 3.9+
+            when = when.replace(tzinfo=zoneinfo.ZoneInfo(zone.group(1)))
+        except Exception:
+            pass  # unknown zone name: keep machine-local
+    if when.replace(tzinfo=None) < now - datetime.timedelta(days=30):
         when = when.replace(year=now.year + 1)
     return when.timestamp()
 
@@ -36,16 +43,20 @@ def parse(text):
 
 
 def refresh(timeout=60):
+    """Probe usage. {} means the account has no plan windows (API key); None means unknown."""
     env = dict(os.environ, CLAUDE_GUARD_PROBE='1')
     try:
         raw = subprocess.run(
             [claude_bin(), '-p', '/usage', '--no-session-persistence', '--strict-mcp-config', '--output-format', 'json'],
             capture_output=True, text=True, timeout=timeout, env=env, cwd=STATE).stdout
-        data = parse(json.loads(raw)['result'])
+        result = json.loads(raw)['result']
+        data = parse(result)
     except Exception as e:
         print(f'usage probe failed: {e}', file=sys.stderr)
         return None
-    if not data:
+    # Accounts billed per token get a cost summary instead of usage windows.
+    no_plan = re.search(r'(?m)^(Total|Estimated) cost:', result) and 'your subscription' not in result
+    if not data and not no_plan:
         return None
     data['at'] = time.time()
     tmp = f'{CACHE}.{os.getpid()}'
