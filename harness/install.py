@@ -274,7 +274,7 @@ class Install:
         write_json(self.mpath, self.m)
         missing = menus.regenerate(self.cfg, self.m['agents'])
         if missing:
-            log('  menus: not installed, so left out: ' + ' '.join(sorted(missing)))
+            log('  menus: no installed skill by these names, left out: ' + ' '.join(sorted(missing)))
         write_json(self.mpath, self.m)
         log(f'Done. Backup of what was there before: {self.backup}')
         log(f'Big multi-part jobs: {os.path.join(self.h, "bin", "claude-orchestrator")}')

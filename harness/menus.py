@@ -207,4 +207,4 @@ if __name__ == '__main__':
     missing = regenerate(cfg, names)
     print(f'menus written for {len(names)} agents')
     if missing:
-        print('not installed, left out of menus: ' + ' '.join(sorted(missing)), file=sys.stderr)
+        print('no installed skill by these names, left out of menus: ' + ' '.join(sorted(missing)), file=sys.stderr)
