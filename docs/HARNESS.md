@@ -32,7 +32,7 @@ Rerunning `install.sh` updates the files and changes nothing else. Uninstall rem
 | File | Added by | Read by |
 |---|---|---|
 | `rules/shared.md` | the block in `CLAUDE.md` | sessions, and workers except `Explore` and `web-researcher` |
-| `rules/main.md` | SessionStart hook | sessions only: routing, which skill when, verification, handoffs, long jobs |
+| `rules/orchestrator.md` | SessionStart hook | sessions only: routing, which skill when, verification, handoffs, long jobs |
 | `rules/subagent.md` | SubagentStart hook | workers except `Explore` and `web-researcher`: short returns, handoff block, commit and queue rules |
 
 Each agent file holds only what makes that worker different. Claude Code has no built-in subagents file, which is why hooks add the last two.

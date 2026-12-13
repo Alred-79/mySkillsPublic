@@ -9,7 +9,7 @@ What it touches, all recorded in <config>/harness/manifest.json so uninstall can
   agents/<name>.md            workers, the orchestrator, and agents nested in this repo's skills
   skills/<name>/              this repo's skills (without their evals) and the copies in third-party/
   harness/                    guard hooks, job queue, menu generator, orchestrator launcher, scheduler template,
-                              and rules/: main.md and subagent.md, which hooks add to sessions and to workers
+                              and rules/: orchestrator.md and subagent.md, which hooks add to sessions and to workers
   settings.json               hooks, status line, autoCompactWindow and skillOverrides merged in, after a backup
   CLAUDE.md                   one marked block: the working rules that sessions and workers both need
   plugins                     third-party plugins from harness/plugins.json, installed from their own sources
@@ -28,7 +28,7 @@ MAIN_WINDOW = 250000
 # Listed by name only, so the description costs no context. Still usable when asked for.
 SKILL_OVERRIDES = {'prototype': 'name-only'}
 GUARD_FILES = ['guard.py', 'route.py', 'context.py', 'usage.py', 'statusline.py', 'cq', 'tests.py']
-RULE_FILES = ['shared.md', 'main.md', 'subagent.md']
+RULE_FILES = ['shared.md', 'orchestrator.md', 'subagent.md']
 
 
 def log(msg):

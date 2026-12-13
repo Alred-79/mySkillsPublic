@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
-"""Add the harness rules that only one side needs: rules/main.md to a session, rules/subagent.md to a worker.
+"""Add the harness rules that only one side needs: rules/orchestrator.md to a session, rules/subagent.md to a worker.
 
 CLAUDE.md reaches both sides, so it holds only what both need. Fails open: on any error it adds nothing.
 """
 import json, os, sys
 
 RULES = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'rules')
-FILES = {'SessionStart': 'main.md', 'SubagentStart': 'subagent.md'}
+FILES = {'SessionStart': 'orchestrator.md', 'SubagentStart': 'subagent.md'}
 LEAN = {'Explore', 'web-researcher'}  # these set omitClaudeMd to stay small; their prompts carry what they need
 
 

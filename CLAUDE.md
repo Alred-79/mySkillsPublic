@@ -1,7 +1,7 @@
 # Working on this repo
 
 This file is for agents editing this repo.
-The rules the installed harness adds live in `harness/rules/`; edit them there, not here: `shared.md` reaches sessions and workers, `main.md` only sessions, `subagent.md` only workers. Put each rule in one of the three.
+The rules the installed harness adds live in `harness/rules/`; edit them there, not here: `shared.md` reaches sessions and workers, `orchestrator.md` only sessions, `subagent.md` only workers. Put each rule in one of the three.
 
 ## Rules for changes here
 
