@@ -29,7 +29,7 @@ Rerunning `install.sh` updates the files and changes nothing else. Uninstall rem
 
 ## Context caps
 
-The main session compacts at 250k tokens. `claude-orchestrator` starts a session as the orchestrator agent with `--autocompact 400000`, which needs a model whose context window is larger than 400k. Subagent windows are set in each agent's frontmatter: Haiku 100k, Sonnet 120k to 150k, Opus and review-worker 200k.
+The main session compacts at 250k tokens. `claude-orchestrator` starts a session as the orchestrator agent with `--autocompact 400000`, which needs a model whose context window is larger than 400k. Subagent windows are set in each agent's frontmatter: Haiku 100k, Sonnet 120k to 150k, Opus, review-worker and all-skills-worker 200k.
 An agent's `autoCompactWindow` can only lower the session's window, and it is ignored when the agent runs as the main thread, which is why the orchestrator uses the CLI flag.
 
 ## Requirements and limits

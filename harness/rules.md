@@ -51,7 +51,7 @@ A dispatched worker picks its skill from its own menu, so do not pass skill name
 
 ## Context caps and handoffs
 
-- The main session compacts at 250k tokens, the orchestrator at 400k, and every subagent at 200k or less (its `autoCompactWindow`: Haiku 100k, Sonnet 120k to 150k, Opus and review 200k).
+- The main session compacts at 250k tokens, the orchestrator at 400k, and every subagent at 200k or less (its `autoCompactWindow`: Haiku 100k, Sonnet 120k to 150k, Opus, review-worker and all-skills-worker 200k).
 - Scope each task to fit the worker's window. Every subagent prompt says: "Keep your final return under ~2k tokens. Summarize; don't paste files or logs."
 - A worker near ~85% of its window, or at its turn limit, stops with a HANDOFF block: goal, done, remaining, key file paths, decisions made, next step.
 - The parent then spawns a fresh worker of the same tier seeded with only that block. Do not finish the work yourself and do not escalate the tier. After 2 handoffs on one task, stop and ask the user.
