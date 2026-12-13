@@ -8,7 +8,7 @@ os.environ['CLAUDE_GUARD_STATE'] = os.path.join(TMP, 'state')
 os.environ['CLAUDE_GUARD_QUEUE'] = os.path.join(TMP, 'queue')
 os.makedirs(os.environ['CLAUDE_GUARD_STATE'])
 sys.path.insert(0, HERE)
-import usage, guard, route
+import usage, guard, route, context
 
 def data(session, week=10, resets=None):
     r = resets or time.time() + 3600
@@ -159,6 +159,22 @@ else:
         open(marker, 'w').close()
         self.cq('tick')
         self.assertEqual(self.status('f'), 'done')
+
+class Context(unittest.TestCase):
+    def added(self, event, **extra):
+        out = context.decide(dict(hook_event_name=event, **extra))
+        return out and out['hookSpecificOutput']['additionalContext']
+
+    def test_each_side_gets_its_own_rules(self):
+        self.assertIn('## Routing', self.added('SessionStart'))
+        self.assertNotIn('## Routing', self.added('SubagentStart', agent_type='worker-sonnet'))
+        self.assertIn('HANDOFF', self.added('SubagentStart', agent_type='worker-sonnet'))
+
+    def test_lean_workers_and_other_events_get_nothing(self):
+        self.assertIsNone(self.added('SubagentStart', agent_type='Explore'))
+        self.assertIsNone(self.added('PreToolUse'))
+        self.assertIsNotNone(self.added('SessionStart', agent_type='Explore'))  # a session started as that agent
+
 
 if __name__ == '__main__':
     unittest.main()

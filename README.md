@@ -124,7 +124,7 @@ Extra setup for single-skill installs: copy any agent files in a skill's `agents
 
 ## CLAUDE.md
 
-[CLAUDE.md](CLAUDE.md) holds the rules for editing this repo. The rules the harness gives every session are in [harness/rules.md](harness/rules.md).
+[CLAUDE.md](CLAUDE.md) holds the rules for editing this repo. The rules the harness adds are in [harness/rules/](harness/rules/).
 
 ## License
 

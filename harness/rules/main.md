@@ -1,15 +1,7 @@
-## Working style
+## Running the session
 
-- Lead with the answer and a recommendation. When you give options, state what each optimizes for and what it costs, then recommend one and say why.
-- Log the assumptions you act on. Ask first only when a wrong guess would be expensive, irreversible or outward-facing; otherwise take the sensible default and say so.
-- Stay in scope. Build the simplest thing that solves what was asked, and offer extra work as a suggestion.
-- Fix a bug by first reproducing it the way a user hits it.
-- Do not call work done, fixed or passing from inspection. Run the test or command and show the result, or say you could not.
-- Never game a test or grader. Fix the code, not the test.
-- When a command fails on auth, a missing tool or a permission, stop and report the failure and the fix you propose. Do not thrash through workarounds.
-- Never print or commit secrets. Never force push a shared branch or rewrite shared history without asking.
-- Commit periodically on a branch. Never add Claude or Co-Authored-By lines to commits or PRs.
-- Research: search broadly before saying something does not exist, and confirm a tool or product exists before recommending it. Open research is one researcher, then one verifier; do not fan out by default.
+- Commit periodically on a branch.
+- Open research is one researcher, then one verifier; do not fan out by default.
 - Editing a skill or agent prompt gets one adversarial review round. Fix only what would make it take a wrong action; more rounds bloat it.
 
 ## Routing: the cheapest agent that can do the job
@@ -49,14 +41,11 @@ A dispatched worker picks its skill from its own menu, so do not pass skill name
 | Editing CLAUDE.md, a skill or an agent prompt | `writing-for-agents` |
 | About to say work is done | `superpowers:verification-before-completion` |
 
-This table replaces superpowers' rule to invoke any skill that might apply.
-
 ## Context caps and handoffs
 
 - The main session compacts at 250k tokens, the orchestrator at 400k, and every subagent at 200k or less (its `autoCompactWindow`: Haiku 100k, Sonnet 120k to 150k, Opus, review-worker and all-skills-worker 200k).
-- Scope each task to fit the worker's window. Every subagent prompt says: "Keep your final return under ~2k tokens. Summarize; don't paste files or logs."
-- A worker near ~85% of its window, or at its turn limit, stops with a HANDOFF block: goal, done, remaining, key file paths, decisions made, next step.
-- The parent then spawns a fresh worker of the same tier seeded with only that block. Do not finish the work yourself and do not escalate the tier. After 2 handoffs on one task, stop and ask the user.
+- Scope each task to fit the worker's window. Workers already know to keep returns short.
+- When a worker ends with a HANDOFF block, spawn a fresh worker of the same tier seeded with only that block. Do not finish the work yourself and do not escalate the tier. After 2 handoffs on one task, stop and ask the user.
 
 ## Verification before reporting done
 

@@ -8,9 +8,10 @@
 What it touches, all recorded in <config>/harness/manifest.json so uninstall can reverse it:
   agents/<name>.md            workers, the orchestrator, and agents nested in this repo's skills
   skills/<name>/              this repo's skills (without their evals) and the copies in third-party/
-  harness/                    guard hooks, job queue, menu generator, orchestrator launcher, scheduler template
+  harness/                    guard hooks, job queue, menu generator, orchestrator launcher, scheduler template,
+                              and rules/: main.md and subagent.md, which hooks add to sessions and to workers
   settings.json               hooks, status line, autoCompactWindow and skillOverrides merged in, after a backup
-  CLAUDE.md                   one marked block of routing and working rules
+  CLAUDE.md                   one marked block: the working rules that sessions and workers both need
   plugins                     third-party plugins from harness/plugins.json, installed from their own sources
 It never loads the scheduler; the summary says how to.
 """
@@ -26,7 +27,8 @@ ABSENT = '__absent__'
 MAIN_WINDOW = 250000
 # Listed by name only, so the description costs no context. Still usable when asked for.
 SKILL_OVERRIDES = {'prototype': 'name-only'}
-GUARD_FILES = ['guard.py', 'route.py', 'usage.py', 'statusline.py', 'cq', 'tests.py']
+GUARD_FILES = ['guard.py', 'route.py', 'context.py', 'usage.py', 'statusline.py', 'cq', 'tests.py']
+RULE_FILES = ['shared.md', 'main.md', 'subagent.md']
 
 
 def log(msg):
@@ -117,9 +119,12 @@ class Install:
     def our_hooks(self):
         guard = {'type': 'command', 'command': self.hook_cmd('guard.py'), 'timeout': 15}
         route = {'type': 'command', 'command': self.hook_cmd('route.py'), 'timeout': 15}
+        context = {'type': 'command', 'command': self.hook_cmd('context.py'), 'timeout': 15}
         return {'PreToolUse': [{'matcher': '*', 'hooks': [guard]},
                                {'matcher': 'Agent|Task|WebSearch|WebFetch', 'hooks': [route]}],
-                'PostToolUse': [{'matcher': '*', 'hooks': [guard]}]}
+                'PostToolUse': [{'matcher': '*', 'hooks': [guard]}],
+                'SessionStart': [{'hooks': [context]}],
+                'SubagentStart': [{'hooks': [context]}]}
 
     # ---- steps
     def files(self):
@@ -128,8 +133,16 @@ class Install:
             dst = os.path.join(self.h, 'guard', f)
             shutil.copy2(os.path.join(REPO, 'harness', 'guard', f), dst)
             os.chmod(dst, 0o755)
-        for f in ('menus.py', 'install.py', 'plugins.json', 'rules.md'):
+        for f in ('menus.py', 'install.py', 'plugins.json'):
             shutil.copy2(os.path.join(REPO, 'harness', f), os.path.join(self.h, f))
+        os.makedirs(os.path.join(self.h, 'rules'), exist_ok=True)
+        for f in RULE_FILES:
+            with open(os.path.join(REPO, 'harness', 'rules', f)) as src:
+                text = src.read().replace('{{HARNESS}}', self.h)
+            with open(os.path.join(self.h, 'rules', f), 'w') as dst:
+                dst.write(text)
+        if os.path.exists(os.path.join(self.h, 'rules.md')):  # where earlier versions kept the one rules file
+            os.remove(os.path.join(self.h, 'rules.md'))
         os.makedirs(os.path.join(self.h, 'bin'), exist_ok=True)
         launcher = os.path.join(self.h, 'bin', 'claude-orchestrator')
         env = '' if self.cfg == os.path.expanduser('~/.claude') else f'export CLAUDE_CONFIG_DIR="{self.cfg}"\n'
@@ -250,8 +263,8 @@ class Install:
     def claude_md(self):
         path = os.path.join(self.cfg, 'CLAUDE.md')
         text = open(path).read() if os.path.exists(path) else ''
-        with open(os.path.join(REPO, 'harness', 'rules.md')) as f:
-            rules = f.read().replace('{{HARNESS}}', self.h).strip()
+        with open(os.path.join(self.h, 'rules', 'shared.md')) as f:
+            rules = f.read().strip()
         block = f'{BEGIN}\n{rules}\n{END}'
         if BEGIN in text and END in text:
             text = text[:text.index(BEGIN)] + block + text[text.index(END) + len(END):]

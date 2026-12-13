@@ -17,15 +17,25 @@ Everything is recorded in `<config>/harness/manifest.json`. On the first run, `s
 |---|---|
 | `agents/` | 15 workers and the orchestrator from `agents/`, plus agents with frontmatter from skill folders (adversarial-verifier, learn-ledger-examiner, learn-ledger-distiller). A file of yours with the same name is moved to the backup and put back on uninstall. |
 | `skills/` | The 12 skills in this repo, without their `evals/` folders, plus the 5 in `third-party/`. |
-| `harness/` | Usage guard and routing hooks, the `cq` job queue, `menus.py`, `bin/claude-orchestrator`, and a launchd plist for the queue (written, never loaded). |
-| `settings.json` | PreToolUse and PostToolUse hooks for the guard and router, a status line (only if you have none), and `autoCompactWindow: 250000`. Your other keys and hooks are kept. |
-| `CLAUDE.md` | One marked block holding `harness/rules.md`: working style, routing table, context caps and handoffs, automatic verification, long jobs. Text outside the block is untouched. |
+| `harness/` | Usage guard, routing and rules hooks, `rules/`, the `cq` job queue, `menus.py`, `bin/claude-orchestrator`, and a launchd plist for the queue (written, never loaded). |
+| `settings.json` | PreToolUse and PostToolUse hooks for the guard and router, SessionStart and SubagentStart hooks that add the rules, a status line (only if you have none), and `autoCompactWindow: 250000`. Your other keys and hooks are kept. |
+| `CLAUDE.md` | One marked block holding `harness/rules/shared.md`, the working style that sessions and workers both need. Text outside the block is untouched. |
 | Plugins | The plugins in `harness/plugins.json`, installed from their own marketplaces with `claude plugin install`. Failures are reported and skipped. |
 
 After installing, `menus.py` writes a skills menu into each worker, listing only the skills that are actually installed, and adds Playwright or Context7 tools to the workers that use them only when those plugins are present. An agent whose tool list names a missing MCP server can fail to launch, so that list is never written ahead of time.
 Run `python3 <config>/harness/menus.py` again after adding or removing skills.
 
 Rerunning `install.sh` updates the files and changes nothing else. Uninstall removes the skills, agents, hooks, status line, rules block and the plugins and marketplaces it added. If nothing else changed, it puts back the original `settings.json` and `CLAUDE.md` byte for byte. The backup folder is kept.
+
+## Who reads which rules
+
+| File | Added by | Read by |
+|---|---|---|
+| `rules/shared.md` | the block in `CLAUDE.md` | sessions, and workers except `Explore` and `web-researcher` |
+| `rules/main.md` | SessionStart hook | sessions only: routing, which skill when, verification, handoffs, long jobs |
+| `rules/subagent.md` | SubagentStart hook | workers except `Explore` and `web-researcher`: short returns, handoff block, commit and queue rules |
+
+Each agent file holds only what makes that worker different. Claude Code has no built-in subagents file, which is why hooks add the last two.
 
 ## Context caps
 

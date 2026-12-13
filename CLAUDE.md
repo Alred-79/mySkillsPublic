@@ -1,7 +1,7 @@
 # Working on this repo
 
 This file is for agents editing this repo.
-The rules the installed harness gives every session live in `harness/rules.md`; edit them there, not here.
+The rules the installed harness adds live in `harness/rules/`; edit them there, not here: `shared.md` reaches sessions and workers, `main.md` only sessions, `subagent.md` only workers. Put each rule in one of the three.
 
 ## Rules for changes here
 
@@ -18,5 +18,5 @@ The rules the installed harness gives every session live in `harness/rules.md`; 
 
 - `<skill>/SKILL.md` plus its references and `evals/`. The installer copies skills without `evals/`.
 - `agents/` holds the workers and orchestrator. Agents in a skill's `agents/` folder that have frontmatter are installed too; files without frontmatter are briefs the skill reads by path.
-- `harness/` holds the installer, menu generator, rules, plugin list, usage guard and job queue.
+- `harness/` holds the installer, menu generator, `rules/`, plugin list, usage guard and job queue.
 - `docs/specs/` holds design specs; `docs/specs/evidence-protocol.md` is the master copy of the ledger format each ledger-emitting skill carries.

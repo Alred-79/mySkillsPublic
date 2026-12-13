@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Write docs/SKILLS.md, the list of every skill and when it is used.
 
-Run from the repo root after changing menus.py or the main-session table in rules.md:
+Run from the repo root after changing menus.py or the main-session table in rules/main.md:
     python3 harness/skills_doc.py
 """
 import os, re, sys
@@ -38,7 +38,7 @@ OFF_MENU = {
 
 
 def main():
-    rules = open(os.path.join(HERE, 'rules.md')).read()
+    rules = open(os.path.join(HERE, 'rules', 'main.md')).read()
     chat = re.search(r'## Skills: what gets used when\n(.*?)(?=\n## )', rules, flags=re.S).group(1).strip()
     uses = {}
     for agent, rows in menus.MENUS.items():
