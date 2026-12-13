@@ -125,6 +125,13 @@ else:
         self.assertIn('exit code 3', argv[1])
         self.assertEqual((unattended, argv[argv.index('--model') + 1]), ('1', 'sonnet'))
 
+    def test_job_names_cannot_leave_the_queue(self):
+        for name in ('../escape', '/tmp/x', '.hidden', 'a/b'):
+            for args in (('add', name, '--then', 'x', '--cwd', TMP), ('rm', name)):
+                done = subprocess.run([sys.executable, os.path.join(HERE, 'cq'), *args], env=self.env,
+                                      capture_output=True, text=True, timeout=30)
+                self.assertIn('bad job name', done.stderr, args)
+
     def test_no_room_no_run(self):
         self.cq('add', 'later', '--then', 'x', '--cwd', TMP)
         self.cq('tick', FAKE_PCT='88')
