@@ -10,6 +10,10 @@ Claims in this repo that did not match what it backs, and what was done. Audited
 | explain-changes/evals/fixtures/{checkout,logfix}/* (6 files) | Blind eval | Docstrings and READMEs stated answers or decoys | Neutralized |
 | better-tools/evals/fixtures/polyglot-app/* (7 files) | Blind eval | README pointed at expected.md; files had seeded comments | Neutralized |
 | cost-optimizer/evals/fixtures/** (7 files) | Blind eval | VIOLATION/DECOY/MUST-NOT-CUT comments | Stripped |
+| cost-optimizer, productionize descriptions; README | Route security review to code-audit | No code-audit skill ships here or in the harness | Descriptions and README no longer name it (audit 2026-12-12, branch audit-fixes) |
+| harness/rules.md, docs/HARNESS.md | Sonnet workers compact at 120k to 150k | all-skills-worker (Sonnet) is set to 200k | all-skills-worker named with the 200k agents |
+| harness/guard/statusline.py | Caches usage for the guard | The file it wrote was never read | Write removed |
+| install.py menus message | insecure-defaults "not installed" | The plugin is installed; 2.0.x ships a command, not a skill | Message says no skill by that name |
 | adversarial-verify/evals/fixtures/{rate_limiter.diff,rollout-plan.md,research-answer.md} | Blind eval; diff applies | PLANTED/control annotations; diff hunk header was corrupt | Stripped; header recomputed; applies and compiles |
 | adversarial-verify/evals/{expected.md,evals.json} | Python 3.14 is latest | 3.15.0 released 2026-10-09 | Updated |
 | adversarial-verify/SKILL.md | Verifier agent is "read-only"; general-purpose fallback is "identical" | Bash can write; general-purpose has edit tools | Reworded |
