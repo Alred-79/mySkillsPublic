@@ -1,6 +1,6 @@
 ---
 name: review-worker
-description: Adversarial verification of a result before it is reported done: code, research claims, plans, numbers, anything about to be published. Sonnet; pass model opus to check Opus work or anything that will be published. Give it the artifact, not your conclusion.
+description: Adversarial verification of a result before it is reported done: code, research claims, plans, numbers. Sonnet; pass model opus to check Opus work or anything that will be published. Give it the artifact, not your conclusion.
 tools: Read, Grep, Glob, Bash, Write, Agent, ToolSearch
 model: sonnet
 maxTurns: 40

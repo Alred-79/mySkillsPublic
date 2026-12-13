@@ -98,9 +98,20 @@ MCP_TOOL = {
     'context7': 'mcp__plugin_context7_context7',
 }
 
-RULES = """- Read only the skill that matches the task, two at most, plus the verification one before you report. Skip this for a trivial task.
-- `{a,b}` means one folder per name. A `*` is a version folder: take the newest. Paths inside a skill are relative to its folder.
-- You cannot ask the user. Where a skill says to ask, take the safe default and say so. Never install software or send code or data to an outside service; report that it is needed instead."""
+def footer(rows, lines):
+    """The rules under a menu, naming only what this menu actually contains."""
+    table = '\n'.join(lines)
+    notes = ['`{a,b}` means one folder per name.'] if '{' in table else []
+    if '*' in table:
+        notes.append('A `*` is a version folder: take the newest.')
+    notes.append('Paths inside a skill are relative to its folder.')
+    verify = ', plus the verification one before you report' if VERIFY in rows else ''
+    return '\n'.join([
+        f'- Read only the skill that matches the task, two at most{verify}. Skip this for a trivial task.',
+        '- ' + ' '.join(notes),
+        '- You cannot ask the user. Where a skill says to ask, take the safe default and say so. Never install '
+        'software or send code or data to an outside service; report that it is needed instead.'])
+
 
 HEADING = '## Skills: read the one that fits before you start'
 
@@ -181,7 +192,7 @@ def render(agent, text, dirs, plugins, missing):
     lines = menu(rows, dirs, missing)
     if len(lines) == 2:
         return text
-    return text + f'\n{HEADING}\n\n' + '\n'.join(lines) + f'\n\n{RULES}\n'
+    return text + f'\n{HEADING}\n\n' + '\n'.join(lines) + f'\n\n{footer(rows, lines)}\n'
 
 
 def regenerate(cfg, agents):

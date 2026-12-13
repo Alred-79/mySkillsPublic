@@ -43,10 +43,10 @@ A dense brief that ships airy has undershot; an airy brief that ships cramped ha
 | 3D level | What is allowed | Required routing |
 |---|---|---|
 | None (default) | CSS depth only (shadow, layering, subtle transform). No WebGL. | none |
-| Tasteful accent | One contained depth moment. Prefer CSS/SVG; lightweight R3F only if it clearly earns the weight. | 3d-web-experience + r3f/three-best-practices |
-| Core experience | 3D is a primary surface. | 3d-web-experience + r3f-best-practices + three-best-practices REQUIRED; do not hand-roll |
+| Tasteful accent | One contained depth moment. Prefer CSS/SVG; lightweight R3F only if it clearly earns the weight. | 3d-ui-optimizer |
+| Core experience | 3D is a primary surface. | 3d-ui-optimizer REQUIRED; do not hand-roll |
 
-If 3D is opted in but the routed skills are unavailable, drop to a CSS-depth accent and state the downgrade. Unguided Three.js is worse than a good CSS accent.
+3d-web-experience, r3f-best-practices and three-best-practices are extra references where installed. If 3D is opted in but 3d-ui-optimizer is unavailable, drop to a CSS-depth accent and state the downgrade. Unguided Three.js is worse than a good CSS accent.
 
 ## Master dial rollup
 

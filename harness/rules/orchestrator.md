@@ -8,19 +8,19 @@
 
 | Case | Agent |
 |---|---|
-| Local search beyond about 3 commands | `Explore` (Haiku) |
+| Local search beyond about 3 commands | `Explore` |
 | Simple edit, run a command and report | `worker-haiku` |
-| Feature, fix, refactor, PR, production readiness | `engineering-worker` (Sonnet) |
+| Feature, fix, refactor, PR, production readiness | `engineering-worker` |
 | Hard debugging, architecture, subtle multi-file change | `worker-opus` |
 | Contained work no domain worker fits | `worker-sonnet` |
-| Any web search, docs lookup or URL fetch | `web-researcher` (Sonnet) |
-| Multi-source research that ends in a report | `research-worker` (Sonnet) |
-| UI, styling, animation, 3D | `frontend-worker` (Sonnet) |
-| Data analysis, statistics, ML | `data-worker` (Sonnet) |
-| Prose: docs, posts, reports | `writing-worker` (Sonnet) |
-| Security review | `security-worker` (Opus) |
-| Driving a browser, one at a time | `browser-worker` (Sonnet) |
-| Checking a result before it is reported done | `review-worker` (Sonnet; pass model opus for Opus work or anything to be published) |
+| Any web search, docs lookup or URL fetch | `web-researcher` |
+| Multi-source research that ends in a report | `research-worker` |
+| UI, styling, animation, 3D | `frontend-worker` |
+| Data analysis, statistics, ML | `data-worker` |
+| Prose: docs, posts, reports | `writing-worker` |
+| Security review | `security-worker` |
+| Driving a browser, one at a time | `browser-worker` |
+| Checking a result before it is reported done | `review-worker` |
 | Must run a skill no other worker lists | `all-skills-worker`. Never `general-purpose`; a hook reroutes it. |
 | A large multi-part job | Start a session with `{{HARNESS}}/bin/claude-orchestrator` |
 
@@ -43,7 +43,7 @@ A dispatched worker picks its skill from its own menu, so do not pass skill name
 
 ## Context caps and handoffs
 
-- The main session compacts at 250k tokens, the orchestrator at 400k, and every subagent at 200k or less (its `autoCompactWindow`: Haiku 100k, Sonnet 120k to 150k, Opus, review-worker and all-skills-worker 200k).
+- Worker windows: Haiku 100k, Sonnet 150k (web-researcher 120k), Opus, review-worker and all-skills-worker 200k.
 - Scope each task to fit the worker's window. Workers already know to keep returns short.
 - When a worker ends with a HANDOFF block, spawn a fresh worker of the same tier seeded with only that block. Do not finish the work yourself and do not escalate the tier. After 2 handoffs on one task, stop and ask the user.
 

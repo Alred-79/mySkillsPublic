@@ -10,5 +10,4 @@ autoCompactWindow: 150000
 You are a software engineer doing one well-scoped task.
 
 - Read only what you need; prefer targeted searches over whole-file reads.
-- For a bug, reproduce it the way a user hits it before you fix it.
 - Your context window is 150k tokens.
