@@ -376,6 +376,9 @@ class Install:
 
     def steps(self):
         log(f'Installing the coding harness into {self.cfg}')
+        if self.first and os.path.isdir(self.h) and os.listdir(self.h):
+            # uninstall deletes this folder, so it must not hold anything that is not ours
+            sys.exit(f'{self.h} already exists and was not made by this installer; move it away and run again.')
         os.makedirs(self.h, exist_ok=True)
         self.snapshot()
         self.save()
@@ -464,7 +467,9 @@ def uninstall(cfg):
     if s is not None:
         strip_our_hooks(s.get('hooks', {}), h)
         for event, i, group in m.get('hooks_replaced', []):
-            s.setdefault('hooks', {}).setdefault(event, []).insert(i, group)
+            groups = s.setdefault('hooks', {}).setdefault(event, [])
+            if group not in groups:  # already put back by a run that stopped before the manifest was saved
+                groups.insert(i, group)
         if not s.get('hooks'):
             s.pop('hooks', None)
         for key, value in m['settings_prev'].items():
@@ -496,7 +501,8 @@ def uninstall(cfg):
     if os.path.exists(cpath):
         text = open(cpath).read()
         if BEGIN in text and END in text:
-            text = (text[:text.index(BEGIN)].rstrip() + '\n' + text[text.index(END) + len(END):].lstrip('\n')).strip()
+            text = text[:text.index(BEGIN)].rstrip() + '\n' + text[text.index(END) + len(END):].lstrip('\n')
+        text = text.strip()  # also when a rerun finds the block already gone
         original = os.path.join(m['backup_dir'], 'CLAUDE.md')
         if m['claude_md_created'] and not text:
             os.remove(cpath)

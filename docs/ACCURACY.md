@@ -109,4 +109,7 @@ Found by an adversarial review; each has a test in `harness/guard/tests.py`.
 | guard/wrapup.py | The wrap-up covers the run | A message sent while workers ran reset the count, so the run often got no wrap-up, and requests answered meanwhile were left out | A run that was still going lasts until all work is done; the hook lists every request in it |
 | guard/wrapup.py | Skips only running servers | `pytest tests/server.py` and `node scripts/migrate-server.js` matched | `server.js` counts only when a runtime launches it |
 | install.py, docs/HARNESS.md | Main session cap | 250k | Raised to 400k on request; agents inside skills set no window and get 400k |
+| install.py | Uninstall can be rerun after an interruption | Stopped after rewriting `settings.json` but before saving the manifest, a rerun put the set-aside hooks back a second time | A hook group already present is not added again |
+| install.py | A rerun of uninstall leaves `CLAUDE.md` as it was | A rerun after the rules block was gone added a blank line | Text compared and written trimmed in both cases |
+| install.py | Uninstall removes only what it added | It deletes `<config>/harness`, so a folder of that name that was already there would have been lost | A first install refuses a non-empty `harness/` it did not make |
 

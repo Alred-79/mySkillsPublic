@@ -430,6 +430,52 @@ class Installer(unittest.TestCase):
         with open(os.path.join(self.cfg, 'CLAUDE.md')) as f:
             self.assertIn('ADDED LATER', f.read())
 
+    def test_uninstall_stopped_after_the_settings_write_does_not_double_hooks(self):
+        with open(os.path.join(HERE, 'wrapup.py')) as f:
+            path = self.put('guard/wrapup.py', f.read())
+        mine = {'type': 'command', 'command': f'python3 "{path}"'}
+        self.put('settings.json', json.dumps({'hooks': {'Stop': [   # a group that is split, so settings are rewritten
+            {'hooks': [mine, {'type': 'command', 'command': 'echo hi'}]}]}}) + '\n')
+        from unittest import mock
+        def after_settings(install):   # settings.json written, manifest not yet saved
+            real, wrote = install.write_json, []
+            def write(target, data):
+                if wrote and target.endswith('manifest.json'):
+                    raise KeyboardInterrupt
+                real(target, data)
+                if target.endswith('settings.json'):
+                    wrote.append(target)
+            return mock.patch.object(install, 'write_json', write)
+        self.in_process((lambda i: i.Install(self.cfg, True).steps(), None),
+                        (lambda i: i.uninstall(self.cfg), after_settings), (lambda i: i.uninstall(self.cfg), None))
+        with open(os.path.join(self.cfg, 'settings.json')) as f:
+            stop = json.load(f)['hooks']['Stop']
+        self.assertEqual(sorted(h['command'] for g in stop for h in g['hooks']), sorted(['echo hi', mine['command']]))
+
+    def test_uninstall_rerun_leaves_a_restored_claude_md_byte_for_byte(self):
+        self.put('CLAUDE.md', 'MY OWN RULES\n')
+        before = self.files()
+        from unittest import mock
+        def at_the_end(install):   # CLAUDE.md is already put back when the harness folder is removed
+            real = install.shutil.rmtree
+            def rmtree(path, *a, **k):
+                if path == os.path.join(self.cfg, 'harness'):
+                    raise KeyboardInterrupt
+                real(path, *a, **k)
+            return mock.patch.object(install.shutil, 'rmtree', rmtree)
+        self.in_process((lambda i: i.Install(self.cfg, True).steps(), None),
+                        (lambda i: i.uninstall(self.cfg), at_the_end),
+                        (lambda i: i.uninstall(self.cfg), None))
+        self.assertEqual(self.files(), before)
+
+    def test_refuses_a_harness_folder_it_did_not_make(self):
+        mine = self.put('harness/notes.md', 'MINE')   # uninstall deletes <config>/harness, so never adopt one
+        result = self.install('--skip-plugins')
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn('not made by this installer', result.stderr)
+        self.assertEqual(open(mine).read(), 'MINE')
+        self.assertFalse(os.path.exists(os.path.join(self.cfg, 'harness', 'manifest.json')))
+
     def test_uninstall_keeps_queued_jobs(self):
         self.assertEqual(self.install('--skip-plugins').returncode, 0)
         self.put('harness/guard/queue/train/result.txt', 'job output')
