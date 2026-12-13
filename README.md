@@ -88,6 +88,33 @@ explain-changes, microworld, and adversarial-verify form one pipeline. explain-c
 
 **The whole harness** (skills, workers, routing, context caps, usage guard, job queue): clone the repo and run `./install.sh`. Run `./uninstall.sh` to undo it. See [docs/HARNESS.md](docs/HARNESS.md) for what it changes and what it needs.
 
+### What the harness installs
+
+Twelve skills live in this repo (described above). The rest are installed from their authors by name and are not copied here. Workers see a short menu and read a skill only when the task calls for it.
+
+| Source | Skills | On a worker menu |
+|---|---|---|
+| This repo | 12 | 11. `learn-ledger` needs you at the keyboard, so it runs in the main session |
+| [superpowers](https://github.com/obra/superpowers) | 15 | Verification, test-first, plans, subagent-driven and parallel work, worktrees, code review |
+| [Trail of Bits](https://github.com/trailofbits/skills) | 7 | `security-worker`: diff review, supply chain, Semgrep, sharp edges, agent CI audit |
+| [Anthropic](https://github.com/anthropics/claude-plugins-official) | 2 | `frontend-design` and `skill-creator` |
+
+The Playwright and Context7 plugins are installed too. They add tools, not skills. Counts are as of December 2026 and can change when a source updates.
+
+| Skill in this repo | Workers |
+|---|---|
+| `fix-issue` | engineering, frontend, data, worker-sonnet, worker-opus |
+| `adversarial-verify` | review, research |
+| `better-tools` | engineering, research |
+| `explain-changes` | engineering, writing |
+| `productionize` | engineering, review |
+| `statistician` | data, review |
+| `3d-ui-optimizer`, `revamp-ui` | frontend |
+| `cost-optimizer`, `microworld` | engineering |
+| `skill-sourcer` | research |
+
+### Installing one skill
+
 **One skill**: drop its folder into `~/.claude/skills/` (personal) or `.claude/skills/` (project). Claude loads a skill by its `SKILL.md` and triggers it from the description.
 Extra setup for single-skill installs: copy any agent files in a skill's `agents/` folder that have frontmatter into `~/.claude/agents/` (adversarial-verify, learn-ledger), and merge learn-ledger's hooks with `python3 learn-ledger/scripts/ll.py hook install --print`. Some skills use optional companions or script dependencies named in their SKILL.md.
 

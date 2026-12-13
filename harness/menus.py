@@ -19,6 +19,7 @@ MENUS = {
     'engineering-worker': [
         TDD, DEBUG,
         ('Plan a multi-step change, then carry the plan out', 'writing-plans executing-plans'),
+        ('Carry out a plan by handing each task to a fresh subagent', 'subagent-driven-development'),
         ('Work in a separate worktree, then finish the branch', 'using-git-worktrees finishing-a-development-branch'),
         ('Ask for a code review, or act on one', 'requesting-code-review receiving-code-review'),
         ('Take working code to production', 'productionize'),
@@ -34,6 +35,7 @@ MENUS = {
         DEBUG,
         ('Write an implementation plan', 'writing-plans'),
         ('Split work across subagents', 'dispatching-parallel-agents'),
+        ('Carry out a plan by handing each task to a fresh subagent', 'subagent-driven-development'),
         VERIFY,
     ],
     'frontend-worker': [
