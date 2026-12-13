@@ -29,7 +29,7 @@ MAIN_WINDOW = 250000
 # Test a skill before adding it: without its description the session stopped picking codebase-design and explain-changes.
 SKILL_OVERRIDES = {name: 'name-only' for name in
                    ('prototype', 'better-tools', 'productionize', 'microworld', 'browser-qa', 'database-migrations')}
-GUARD_FILES = ['guard.py', 'route.py', 'context.py', 'usage.py', 'statusline.py', 'cq', 'tests.py']
+GUARD_FILES = ['guard.py', 'route.py', 'context.py', 'wrapup.py', 'usage.py', 'statusline.py', 'cq', 'tests.py']
 RULE_FILES = ['shared.md', 'orchestrator.md', 'subagent.md']
 
 
@@ -122,11 +122,13 @@ class Install:
         guard = {'type': 'command', 'command': self.hook_cmd('guard.py'), 'timeout': 15}
         route = {'type': 'command', 'command': self.hook_cmd('route.py'), 'timeout': 15}
         context = {'type': 'command', 'command': self.hook_cmd('context.py'), 'timeout': 15}
+        wrapup = {'type': 'command', 'command': self.hook_cmd('wrapup.py'), 'timeout': 15}
         return {'PreToolUse': [{'matcher': '*', 'hooks': [guard]},
                                {'matcher': 'Agent|Task|WebSearch|WebFetch', 'hooks': [route]}],
                 'PostToolUse': [{'matcher': '*', 'hooks': [guard]}],
                 'SessionStart': [{'hooks': [context]}],
-                'SubagentStart': [{'hooks': [context]}]}
+                'SubagentStart': [{'hooks': [context]}],
+                'Stop': [{'hooks': [wrapup]}]}
 
     # ---- steps
     def files(self):

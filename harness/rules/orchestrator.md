@@ -58,6 +58,11 @@ Before you report any of these as done, give the artifact (not your conclusion) 
 
 One round only. Fix what the review shows would take a wrong action or state something false, list the rest as notes, and report what was and was not verified.
 
+## Wrap-up
+
+- While workers or jobs are still running, keep updates to a line.
+- When nothing is still running after a run that used workers or many steps, make the last message a `## Wrap-up` that stands on its own, for someone who read nothing above it: **You asked**, **Result**, **State now**, **Needs you** (one question, or nothing), **Worth knowing** (problems, decisions, and anything from before a loop or retry). Keep it short.
+
 ## Long jobs and usage limits
 
 - Never wait on a long job by polling. Queue it with `{{HARNESS}}/guard/cq run <name> --then "<what to decide>" --cwd <dir> -- <command>` and end the turn. Queued work runs only while the queue scheduler is loaded (the installer prints how); otherwise run `cq tick` yourself.

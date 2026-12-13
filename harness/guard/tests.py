@@ -8,7 +8,7 @@ os.environ['CLAUDE_GUARD_STATE'] = os.path.join(TMP, 'state')
 os.environ['CLAUDE_GUARD_QUEUE'] = os.path.join(TMP, 'queue')
 os.makedirs(os.environ['CLAUDE_GUARD_STATE'])
 sys.path.insert(0, HERE)
-import usage, guard, route, context
+import usage, guard, route, context, wrapup
 
 def data(session, week=10, resets=None):
     r = resets or time.time() + 3600
@@ -174,6 +174,36 @@ class Context(unittest.TestCase):
         self.assertIsNone(self.added('SubagentStart', agent_type='Explore'))
         self.assertIsNone(self.added('PreToolUse'))
         self.assertIsNotNone(self.added('SessionStart', agent_type='Explore'))  # a session started as that agent
+
+
+class Wrapup(unittest.TestCase):
+    PROMPT = {'type': 'user', 'origin': {'kind': 'human'}, 'message': {'content': 'do the thing'}}
+    REPORT = {'type': 'user', 'origin': {'kind': 'task-notification'}, 'message': {'content': '<task-notification>'}}
+
+    def calls(self, *names):
+        return {'type': 'assistant', 'message': {'content': [{'type': 'tool_use', 'name': n} for n in names]}}
+
+    def stop(self, entries, **extra):
+        path = os.path.join(TMP, 'transcript.jsonl')
+        with open(path, 'w') as f:
+            f.writelines(json.dumps(e, separators=(',', ':')) + '\n' for e in entries)
+        data = dict(hook_event_name='Stop', stop_hook_active=False, background_tasks=[],
+                    last_assistant_message='done', transcript_path=path)
+        return wrapup.decide(dict(data, **extra))
+
+    def test_asks_once_after_a_run_with_workers_or_many_steps(self):
+        self.assertEqual(self.stop([self.PROMPT, self.calls('Agent'), self.REPORT])['decision'], 'block')
+        self.assertIsNotNone(self.stop([self.PROMPT, self.calls(*['Bash'] * 15)]))
+        self.assertIsNone(self.stop([self.PROMPT, self.calls('Agent')], stop_hook_active=True))
+        self.assertIsNone(self.stop([self.PROMPT, self.calls('Agent')], last_assistant_message='## Wrap-up\nok'))
+
+    def test_silent_for_short_runs_and_work_still_running(self):
+        long_run = [self.PROMPT, self.calls('Agent')]
+        self.assertIsNone(self.stop([self.PROMPT, self.calls('Bash')]))
+        self.assertIsNone(self.stop(long_run + [self.PROMPT, self.calls('Read')]))  # only since the last message
+        self.assertIsNone(self.stop(long_run, background_tasks=[{'type': 'local_agent', 'status': 'running'}]))
+        self.assertIsNotNone(self.stop(long_run, background_tasks=[{'type': 'shell', 'command': 'npm run dev'}]))
+        self.assertIsNone(self.stop(long_run, background_tasks=None))
 
 
 if __name__ == '__main__':

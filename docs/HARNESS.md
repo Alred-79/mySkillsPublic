@@ -18,7 +18,7 @@ Everything is recorded in `<config>/harness/manifest.json`. On the first run, `s
 | `agents/` | 15 workers and the orchestrator from `agents/`, plus agents with frontmatter from skill folders (adversarial-verifier, learn-ledger-examiner, learn-ledger-distiller). A file of yours with the same name is moved to the backup and put back on uninstall. |
 | `skills/` | The 12 skills in this repo, without their `evals/` folders, plus the 5 in `third-party/`. |
 | `harness/` | Usage guard, routing and rules hooks, `rules/`, the `cq` job queue, `menus.py`, `bin/claude-orchestrator`, and a launchd plist for the queue (written, never loaded). |
-| `settings.json` | PreToolUse and PostToolUse hooks for the guard and router, SessionStart and SubagentStart hooks that add the rules, a status line (only if you have none), `autoCompactWindow: 250000`, and `skillOverrides` that list six skills by name only (a setting you already made wins). Your other keys and hooks are kept. |
+| `settings.json` | PreToolUse and PostToolUse hooks for the guard and router, SessionStart and SubagentStart hooks that add the rules, a Stop hook that asks once for a wrap-up after a long run, a status line (only if you have none), `autoCompactWindow: 250000`, and `skillOverrides` that list six skills by name only (a setting you already made wins). Your other keys and hooks are kept. |
 | `CLAUDE.md` | One marked block holding `harness/rules/shared.md`, the working style that sessions and workers both need. Text outside the block is untouched. |
 | Plugins | The plugins in `harness/plugins.json`, installed from their own marketplaces with `claude plugin install`. Failures are reported and skipped. |
 
@@ -32,7 +32,7 @@ Rerunning `install.sh` updates the files and changes nothing else. Uninstall rem
 | File | Added by | Read by |
 |---|---|---|
 | `rules/shared.md` | the block in `CLAUDE.md` | sessions, and workers except `Explore` and `web-researcher` |
-| `rules/orchestrator.md` | SessionStart hook | sessions only: routing, which skill when, verification, handoffs, long jobs |
+| `rules/orchestrator.md` | SessionStart hook | sessions only: routing, which skill when, verification, handoffs, the wrap-up, long jobs |
 | `rules/subagent.md` | SubagentStart hook | workers except `Explore` and `web-researcher`: short returns, handoff block, commit and queue rules |
 
 Each agent file holds only what makes that worker different. Claude Code has no built-in subagents file, which is why hooks add the last two.
