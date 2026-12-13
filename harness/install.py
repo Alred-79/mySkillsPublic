@@ -25,8 +25,10 @@ BEGIN = '<!-- coding-harness:begin (managed by mySkillsPublic install.py; edits 
 END = '<!-- coding-harness:end -->'
 ABSENT = '__absent__'
 MAIN_WINDOW = 250000
-# Listed by name only, so the description costs no context. Still usable when asked for.
-SKILL_OVERRIDES = {'prototype': 'name-only'}
+# Listed by name only, so the description costs the session no context. Still usable: workers read a skill by path.
+# Test a skill before adding it: without its description the session stopped picking codebase-design and explain-changes.
+SKILL_OVERRIDES = {name: 'name-only' for name in
+                   ('prototype', 'better-tools', 'productionize', 'microworld', 'browser-qa', 'database-migrations')}
 GUARD_FILES = ['guard.py', 'route.py', 'context.py', 'usage.py', 'statusline.py', 'cq', 'tests.py']
 RULE_FILES = ['shared.md', 'orchestrator.md', 'subagent.md']
 
