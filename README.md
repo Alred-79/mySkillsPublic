@@ -69,7 +69,7 @@ Its eval seeds a skill pool with one right answer amid an abandoned skill, a hal
 **[explain-changes](explain-changes/).**
 Where the built-in commit and PR drafters and the paid PR bots summarize the diff and restate your intent, this explains the change at ship time grounded strictly in the real diff and a real test run, scopes the true blast radius across the repo including the call sites it does not touch, and flags what it could not verify instead of smoothing it over.
 It explains and de-risks the change you are shipping, where microworld is for deeply inhabiting a path and code-review is for hunting defects.
-Its eval seeds a change with a subtly false commit claim and a caller a grep misses, and scores grounding every line in the diff or a real run. A smoke trial suggested that on a frontier model with a small diff the delta is discipline rather than catch-rate; the full benchmark has not been run.
+Its eval seeds a change with a subtly false commit claim and a caller a grep misses, and scores grounding every line in the diff or a real run. The full benchmark has not been run.
 
 **[microworld](microworld/).**
 This one has no close famous ancestor.

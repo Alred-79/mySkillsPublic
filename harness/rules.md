@@ -49,6 +49,8 @@ A dispatched worker picks its skill from its own menu, so do not pass skill name
 | Editing CLAUDE.md, a skill or an agent prompt | `writing-for-agents` |
 | About to say work is done | `superpowers:verification-before-completion` |
 
+This table replaces superpowers' rule to invoke any skill that might apply.
+
 ## Context caps and handoffs
 
 - The main session compacts at 250k tokens, the orchestrator at 400k, and every subagent at 200k or less (its `autoCompactWindow`: Haiku 100k, Sonnet 120k to 150k, Opus, review-worker and all-skills-worker 200k).
