@@ -20,8 +20,12 @@ SOURCE = {
     'Trail of Bits': 'differential-review supply-chain-risk-auditor semgrep codeql sarif-parsing sharp-edges '
                      'agentic-actions-auditor insecure-defaults',
     'Anthropic': 'frontend-design skill-creator',
+    'Matt Pocock (in third-party/)': 'codebase-design prototype writing-for-agents',
+    'ECC (in third-party/)': 'browser-qa database-migrations',
 }
 OFF_MENU = {
+    'prototype': 'Listed by name only; ask for it to answer a design question with throwaway code.',
+    'writing-for-agents': 'Main session, when editing CLAUDE.md, a skill or an agent prompt.',
     'brainstorming': 'Main session, before designing something new. It needs your answers.',
     'learn-ledger': 'Main session, when you want to be taught. It needs your typed answers.',
     'systematic-debugging': 'Not routed. `fix-issue` covers bugs.',

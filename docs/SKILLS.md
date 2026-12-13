@@ -14,6 +14,7 @@ A dispatched worker picks its skill from its own menu, so do not pass skill name
 | "Verify this", "double-check that" | `adversarial-verify` |
 | Restyling an existing UI | `revamp-ui` |
 | New 3D, motion or visual effects | `3d-ui-optimizer` |
+| Editing CLAUDE.md, a skill or an agent prompt | `writing-for-agents` |
 | About to say work is done | `superpowers:verification-before-completion` |
 
 ## Every skill
@@ -74,3 +75,18 @@ A dispatched worker picks its skill from its own menu, so do not pass skill name
 |---|---|---|
 | `frontend-design` | New page, component or app | frontend-worker |
 | `skill-creator` | Write or edit an agent skill | engineering-worker |
+
+### From Matt Pocock (in third-party/)
+
+| Skill | When | Workers |
+|---|---|---|
+| `codebase-design` | Design a module or interface, or decide where a seam goes | engineering-worker, worker-opus |
+| `prototype` | Listed by name only; ask for it to answer a design question with throwaway code. | none |
+| `writing-for-agents` | Main session, when editing CLAUDE.md, a skill or an agent prompt. | none |
+
+### From ECC (in third-party/)
+
+| Skill | When | Workers |
+|---|---|---|
+| `browser-qa` | Check a deployed or preview UI before shipping | browser-worker |
+| `database-migrations` | Write a schema or data migration | engineering-worker |

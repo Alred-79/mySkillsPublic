@@ -7,9 +7,9 @@
 
 What it touches, all recorded in <config>/harness/manifest.json so uninstall can reverse it:
   agents/<name>.md            workers, the orchestrator, and agents nested in this repo's skills
-  skills/<name>/              this repo's skills (without their evals)
+  skills/<name>/              this repo's skills (without their evals) and the copies in third-party/
   harness/                    guard hooks, job queue, menu generator, orchestrator launcher, scheduler template
-  settings.json               hooks, status line and autoCompactWindow merged in, after a backup
+  settings.json               hooks, status line, autoCompactWindow and skillOverrides merged in, after a backup
   CLAUDE.md                   one marked block of routing and working rules
   plugins                     third-party plugins from harness/plugins.json, installed from their own sources
 It never loads the scheduler; the summary says how to.
@@ -24,6 +24,8 @@ BEGIN = '<!-- coding-harness:begin (managed by mySkillsPublic install.py; edits 
 END = '<!-- coding-harness:end -->'
 ABSENT = '__absent__'
 MAIN_WINDOW = 250000
+# Listed by name only, so the description costs no context. Still usable when asked for.
+SKILL_OVERRIDES = {'prototype': 'name-only'}
 GUARD_FILES = ['guard.py', 'route.py', 'usage.py', 'statusline.py', 'cq', 'tests.py']
 
 
@@ -48,8 +50,13 @@ def write_json(path, data):
 
 
 def repo_skills():
-    return sorted(d for d in os.listdir(REPO)
-                  if os.path.isfile(os.path.join(REPO, d, 'SKILL.md')))
+    """Skill name -> source folder: this repo's own skills, then the copies in third-party/."""
+    out = {}
+    for root in (REPO, os.path.join(REPO, 'third-party')):
+        for d in sorted(os.listdir(root)):
+            if os.path.isfile(os.path.join(root, d, 'SKILL.md')):
+                out.setdefault(d, os.path.join(root, d))
+    return out
 
 
 def frontmatter_name(path):
@@ -66,8 +73,8 @@ def repo_agents():
     for f in sorted(os.listdir(os.path.join(REPO, 'agents'))):
         if f.endswith('.md'):
             out[f[:-3]] = os.path.join(REPO, 'agents', f)
-    for skill in repo_skills():
-        folder = os.path.join(REPO, skill, 'agents')
+    for src in repo_skills().values():
+        folder = os.path.join(src, 'agents')
         for f in sorted(os.listdir(folder)) if os.path.isdir(folder) else []:
             name = frontmatter_name(os.path.join(folder, f))
             if name:  # files without frontmatter are prompt templates the skill reads by path
@@ -89,7 +96,7 @@ class Install:
             self.m = {'version': 1, 'backup_dir': os.path.join(self.cfg, 'backups', f'harness-{stamp}'),
                       'skills': [], 'agents': [], 'replaced': {}, 'settings_prev': {}, 'settings_original': None,
                       'statusline_added': False, 'plugins_added': [], 'marketplaces_added': [],
-                      'claude_md_created': False}
+                      'claude_md_created': False, 'overrides_added': []}
         self.backup = self.m['backup_dir']
 
     # ---- helpers
@@ -144,14 +151,14 @@ class Install:
     def skills(self):
         root = os.path.join(self.cfg, 'skills')
         os.makedirs(root, exist_ok=True)
-        for name in repo_skills():
+        for name, src in repo_skills().items():
             dst = os.path.join(root, name)
             if name not in self.m['skills']:
                 self.keep_original(dst)
                 self.m['skills'].append(name)
             if os.path.lexists(dst):
                 shutil.rmtree(dst) if os.path.isdir(dst) and not os.path.islink(dst) else os.remove(dst)
-            shutil.copytree(os.path.join(REPO, name), dst,
+            shutil.copytree(src, dst,
                             ignore=shutil.ignore_patterns('evals', '__pycache__', '.DS_Store'))
         log(f'  skills: {len(repo_skills())} installed')
 
@@ -216,6 +223,11 @@ class Install:
             s['statusLine']['command'] = self.hook_cmd('statusline.py')
         else:
             log('  status line: kept yours (the usage guard does not need it)')
+        overrides = s.setdefault('skillOverrides', {})
+        for name, mode in SKILL_OVERRIDES.items():
+            if name not in overrides:  # a choice the user already made wins
+                overrides[name] = mode
+                self.m.setdefault('overrides_added', []).append(name)
         hooks = s.setdefault('hooks', {})
         strip_our_hooks(hooks, self.h)
         for event, groups in self.our_hooks().items():
@@ -342,9 +354,12 @@ def uninstall(cfg):
             s.pop('statusLine', None)
         for pid in m['plugins_added']:
             s.get('enabledPlugins', {}).pop(pid, None)
+        for name in m.get('overrides_added', []):
+            if s.get('skillOverrides', {}).get(name) == SKILL_OVERRIDES.get(name):
+                s['skillOverrides'].pop(name)
         original = os.path.join(m['backup_dir'], 'settings.json')
         before = load_json(original, {}) if m['settings_original'] else {}
-        for key in ('enabledPlugins', 'extraKnownMarketplaces'):  # emptied by the plugin removals above
+        for key in ('enabledPlugins', 'extraKnownMarketplaces', 'skillOverrides'):  # emptied by the plugin removals above
             if key in s and not s[key] and key not in before:
                 s.pop(key)
         if m['settings_original'] and load_json(original, None) == s:

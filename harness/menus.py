@@ -27,6 +27,8 @@ MENUS = {
         ('Replace or upgrade a dependency', 'better-tools'),
         ('Explain a change you are shipping (escalate to microworld to watch a Python path run)',
          'explain-changes microworld'),
+        ('Design a module or interface, or decide where a seam goes', 'codebase-design'),
+        ('Write a schema or data migration', 'database-migrations'),
         ('Write or edit an agent skill', 'skill-creator'),
         VERIFY,
     ],
@@ -34,6 +36,7 @@ MENUS = {
     'worker-opus': [
         DEBUG,
         ('Write an implementation plan', 'writing-plans'),
+        ('Design a module or interface, or decide where a seam goes', 'codebase-design'),
         ('Split work across subagents', 'dispatching-parallel-agents'),
         ('Carry out a plan by handing each task to a fresh subagent', 'subagent-driven-development'),
         VERIFY,
@@ -76,7 +79,7 @@ MENUS = {
         ('Run independent tasks in parallel', 'dispatching-parallel-agents'),
         VERIFY,
     ],
-    'browser-worker': [VERIFY],
+    'browser-worker': [('Check a deployed or preview UI before shipping', 'browser-qa'), VERIFY],
 }
 
 # MCP tools an agent gets only when the plugin that provides them is installed and enabled.

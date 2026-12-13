@@ -16,7 +16,7 @@ Everything is recorded in `<config>/harness/manifest.json`. On the first run, `s
 | Where | What |
 |---|---|
 | `agents/` | 15 workers and the orchestrator from `agents/`, plus agents with frontmatter from skill folders (adversarial-verifier, learn-ledger-examiner, learn-ledger-distiller). A file of yours with the same name is moved to the backup and put back on uninstall. |
-| `skills/` | The 12 skills in this repo, without their `evals/` folders. |
+| `skills/` | The 12 skills in this repo, without their `evals/` folders, plus the 5 in `third-party/`. |
 | `harness/` | Usage guard and routing hooks, the `cq` job queue, `menus.py`, `bin/claude-orchestrator`, and a launchd plist for the queue (written, never loaded). |
 | `settings.json` | PreToolUse and PostToolUse hooks for the guard and router, a status line (only if you have none), and `autoCompactWindow: 250000`. Your other keys and hooks are kept. |
 | `CLAUDE.md` | One marked block holding `harness/rules.md`: working style, routing table, context caps and handoffs, automatic verification, long jobs. Text outside the block is untouched. |
@@ -44,6 +44,8 @@ An agent's `autoCompactWindow` can only lower the session's window, and it is ig
 | Piece | Source | Licence |
 |---|---|---|
 | The 12 skills, agents, harness scripts | This repo | MIT |
+| `codebase-design`, `prototype`, `writing-for-agents` | Copied into `third-party/` from mattpocock/skills | MIT |
+| `database-migrations`, `browser-qa` | Copied into `third-party/` from affaan-m/everything-claude-code | MIT |
 | superpowers | obra/superpowers via anthropics/claude-plugins-official | MIT |
 | skill-creator, frontend-design, playwright, context7 | anthropics/claude-plugins-official | Apache-2.0 (marketplace); see each plugin |
 | differential-review, insecure-defaults, supply-chain-risk-auditor, static-analysis (semgrep, codeql, sarif-parsing), sharp-edges, agentic-actions-auditor | trailofbits/skills | CC-BY-SA-4.0 |

@@ -90,11 +90,13 @@ explain-changes, microworld, and adversarial-verify form one pipeline. explain-c
 
 ### What the harness installs
 
-Twelve skills live in this repo (described above). The rest are installed from their authors by name and are not copied here. Workers see a short menu and read a skill only when the task calls for it.
+Twelve skills are written for this repo (described above). Five more are copied into [third-party/](third-party/) with their licences. The rest are installed from their authors by the installer. Workers see a short menu and read a skill only when the task calls for it.
 
 | Source | Skills | On a worker menu |
 |---|---|---|
 | This repo | 12 | 11. `learn-ledger` needs you at the keyboard, so it runs in the main session |
+| [Matt Pocock](https://github.com/mattpocock/skills), copied here | 3 | `codebase-design`. `writing-for-agents` runs in the main session and `prototype` is listed by name only |
+| [ECC](https://github.com/affaan-m/everything-claude-code), copied here | 2 | `database-migrations` (engineering), `browser-qa` (browser) |
 | [superpowers](https://github.com/obra/superpowers) | 15 | Verification, test-first, plans, subagent-driven and parallel work, worktrees, code review |
 | [Trail of Bits](https://github.com/trailofbits/skills) | 7 | `security-worker`: diff review, supply chain, Semgrep, sharp edges, agent CI audit |
 | [Anthropic](https://github.com/anthropics/claude-plugins-official) | 2 | `frontend-design` and `skill-creator` |

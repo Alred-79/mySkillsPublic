@@ -46,6 +46,7 @@ A dispatched worker picks its skill from its own menu, so do not pass skill name
 | "Verify this", "double-check that" | `adversarial-verify` |
 | Restyling an existing UI | `revamp-ui` |
 | New 3D, motion or visual effects | `3d-ui-optimizer` |
+| Editing CLAUDE.md, a skill or an agent prompt | `writing-for-agents` |
 | About to say work is done | `superpowers:verification-before-completion` |
 
 ## Context caps and handoffs
