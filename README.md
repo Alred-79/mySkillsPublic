@@ -4,18 +4,18 @@ A pack of Claude Code skills for the part of AI work that is actually hard now, 
 
 The models write the code, the analysis, and the answer. What they will not do unprompted is prove any of it is right or admit what they could not check. Each skill here takes one spot where you would otherwise have to take an AI's word for something and replaces the word with grounded, cited evidence, so you can act on the output without getting burned.
 
-Every skill encodes only the delta a frontier model will not produce on its own, names the well-known skill it improves on, and ships with its own evals and fixtures as proof.
+Every skill encodes only the delta a frontier model will not produce on its own, most name the well-known skill they improve on, and each ships eval cases and fixtures (no committed benchmark results yet).
 
 ## What makes them different
 
 The gap this pack fills is not a longer prompt, it is what you can rely on afterward.
 
-- **You can act on the output without re-checking it by hand.** Every skill emits an evidence ledger where each claim is tied to a real artifact, a code hunk, a command's output, a registry lookup, or an execution trace. You read a cited finding, not the model's recollection.
-- **The skills check each other.** They share one assertion format, so adversarial-verify can audit any other skill's output directly. Verification is the ground the whole pack stands on, not a feature bolted onto one skill.
-- **A skill is only as good as its evals.** So every skill ships its own, the seeded fixtures and the gates and a no-skill baseline to score against, in its evals/ folder. It has to beat that baseline to earn its place, it retires itself the day the base model closes the gap, and the evals reward real capability without punishing creative divergence. Each skill below names what its eval seeds and scores.
+- **Findings come with their evidence.** The ledger-emitting skills ask the model for an evidence ledger where each claim is tied to a real artifact, a code hunk, a command's output, a registry lookup, or an execution trace. You read a cited finding, not the model's recollection.
+- **The skills check each other.** The ledger-emitting skills share one assertion format, so adversarial-verify can audit their output directly. Verification is the ground the whole pack stands on, not a feature bolted onto one skill.
+- **A skill is only as good as its evals.** So every skill ships its own, the seeded fixtures and the gates and a no-skill baseline to score against, in its evals/ folder. The rule is that a skill must beat that baseline to earn its place and should be retired the day the base model closes the gap (no baseline runs are committed yet), and the evals reward real capability without punishing creative divergence. Each skill below names what its eval seeds and scores.
 - **They point at what they could not verify.** An unchecked claim is surfaced as a finding, never smoothed into a confident sentence. What the model cannot confirm is where your risk lives, so the skills put it in front of you.
 
-The shared discipline lives in [docs/specs/](docs/specs/), one evidence-protocol assertion format the skills share, an eval architecture per skill, and every finding checked against a primary source.
+The shared discipline lives in [docs/specs/](docs/specs/), one evidence-protocol assertion format the skills share, and an eval architecture per skill.
 
 ## Skills
 
@@ -47,7 +47,7 @@ It quantifies and fixes, and leaves live billing reconciliation to the tools tha
 Its eval seeds a polyglot app with cost anti-patterns alongside reliability-critical decoys it must not cut, and scores recall, false positives, and a hard fail for any dollar figure lacking a dated rate and a volume assumption.
 
 **[better-tools](better-tools/).**
-Where a dependency bot bumps a package to its next version, this recommends the genuinely better library or successor, consolidates overlapping dependencies, and modernizes what is abandoned or EOL, with every recommendation grounded in a live registry and health check rather than model memory, so it never proposes a package that is hallucinated or dead.
+Where a dependency bot bumps a package to its next version, this recommends the genuinely better library or successor, consolidates overlapping dependencies, and modernizes what is abandoned or EOL, with every recommendation grounded in a live registry and health check rather than model memory, and it checks each pick against a live registry before recommending it.
 It proposes with a re-runnable verification recipe and leaves the migration to a human.
 Its eval mixes real swaps with poisoned bait, a permanently-invalid package name, an EOL dependency, and a trendy-but-immature one, and scores catching the real swaps, refusing the bait, and grounding every pick in a live registry check.
 
@@ -69,11 +69,11 @@ Its eval seeds a skill pool with one right answer amid an abandoned skill, a hal
 **[explain-changes](explain-changes/).**
 Where the built-in commit and PR drafters and the paid PR bots summarize the diff and restate your intent, this explains the change at ship time grounded strictly in the real diff and a real test run, scopes the true blast radius across the repo including the call sites it does not touch, and flags what it could not verify instead of smoothing it over.
 It explains and de-risks the change you are shipping, where microworld is for deeply inhabiting a path and code-review is for hunting defects.
-Its eval seeds a change with a subtly false commit claim and a caller a grep misses, and scores grounding every line in the diff or a real run. A paired trial named the honest limit, on a frontier model with a small diff the delta is discipline rather than catch-rate, which shows on weaker tiers or larger changes.
+Its eval seeds a change with a subtly false commit claim and a caller a grep misses, and scores grounding every line in the diff or a real run. A smoke trial suggested that on a frontier model with a small diff the delta is discipline rather than catch-rate; the full benchmark has not been run.
 
 **[microworld](microworld/).**
 This one has no close famous ancestor.
-Where an explainer narrates what code does or simulates it, this turns a real Python path or commit into a prediction-first playable artifact built from real execution traces, where you predict before you see and every displayed number comes from a real trace rather than a simulation, closed by a comprehension gate.
+Where an explainer narrates what code does or simulates it, this gives the protocol for turning a real Python path or commit into a prediction-first playable artifact built from real execution traces (the skill ships no runtime of its own), where you predict before you see and every displayed number comes from a real trace rather than a simulation, closed by a comprehension gate.
 It is the deep tier you escalate to from explain-changes when a brief is not enough and you want to watch the code run, grounded in what actually executed rather than what the tests claim.
 Its eval seeds a Python repo with a surprising behavior next to a nondeterministic decoy that must fail capture, and scores grounding every value in a real deterministic trace and rejecting what it cannot capture.
 
@@ -86,12 +86,14 @@ explain-changes, microworld, and adversarial-verify form one pipeline. explain-c
 
 ## Install
 
-Drop a skill folder into `~/.claude/skills/` (personal) or `.claude/skills/` (project), or install the repo as a plugin.
-Claude loads a skill by its `SKILL.md`, and triggers it from the description when a matching task comes up.
+**The whole harness** (skills, workers, routing, context caps, usage guard, job queue): clone the repo and run `./install.sh`. Run `./uninstall.sh` to undo it. See [docs/HARNESS.md](docs/HARNESS.md) for what it changes and what it needs.
+
+**One skill**: drop its folder into `~/.claude/skills/` (personal) or `.claude/skills/` (project). Claude loads a skill by its `SKILL.md` and triggers it from the description.
+Extra setup for single-skill installs: copy any agent files in a skill's `agents/` folder that have frontmatter into `~/.claude/agents/` (adversarial-verify, learn-ledger), and merge learn-ledger's hooks with `python3 learn-ledger/scripts/ll.py hook install --print`. Some skills use optional companions or script dependencies named in their SKILL.md.
 
 ## CLAUDE.md
 
-[CLAUDE.md](CLAUDE.md) holds the authoring conventions these skills follow (writing style, planning with tradeoffs, asking clarifying questions when confidence is low).
+[CLAUDE.md](CLAUDE.md) holds the rules for editing this repo. The rules the harness gives every session are in [harness/rules.md](harness/rules.md).
 
 ## License
 
