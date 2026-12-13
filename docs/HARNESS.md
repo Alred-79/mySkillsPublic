@@ -7,7 +7,7 @@ Both take `--config-dir DIR` (default `$CLAUDE_CONFIG_DIR`, else `~/.claude`). `
 
 A plugin cannot ship a CLAUDE.md or settings such as `autoCompactWindow`, `statusLine` or user-level hooks.
 Plugin agents are namespaced and ignore `hooks`, `permissionMode` and `mcpServers`.
-The routing rules, the 250k main-session cap and the usage guard all live in those places, so a script that merges them is the only way to deliver the harness in one step.
+The routing rules, the 400k main-session cap and the usage guard all live in those places, so a script that merges them is the only way to deliver the harness in one step.
 
 ## What it changes
 
@@ -18,14 +18,14 @@ Everything is recorded in `<config>/harness/manifest.json`. On the first run, `s
 | `agents/` | 14 workers and the orchestrator from `agents/`, plus agents with frontmatter from skill folders (adversarial-verifier, learn-ledger-examiner, learn-ledger-distiller). A file of yours with the same name is moved to the backup and put back on uninstall. |
 | `skills/` | The 12 skills in this repo, without their `evals/` folders, plus the 5 in `third-party/`. |
 | `harness/` | Usage guard, routing and rules hooks, `rules/`, the `cq` job queue, `menus.py`, `bin/claude-orchestrator`, and a launchd plist for the queue (written, never loaded). |
-| `settings.json` | PreToolUse and PostToolUse hooks for the guard and router, SessionStart and SubagentStart hooks that add the rules, a Stop hook that asks once for a wrap-up after a long run, a status line (only if you have none), `autoCompactWindow: 250000`, and `skillOverrides` that list six skills by name only (a setting you already made wins). Your other keys and hooks are kept. |
+| `settings.json` | PreToolUse and PostToolUse hooks for the guard and router, SessionStart and SubagentStart hooks that add the rules, a Stop hook that asks once for a wrap-up after a long run, a status line (only if you have none), `autoCompactWindow: 400000`, and `skillOverrides` that list six skills by name only (a setting you already made wins). Your other keys and hooks are kept. |
 | `CLAUDE.md` | One marked block holding `harness/rules/shared.md`, the working style that sessions and workers both need. Text outside the block is untouched. |
 | Plugins | The plugins in `harness/plugins.json`, installed from their own marketplaces with `claude plugin install`. Failures are reported and skipped. |
 
 After installing, `menus.py` writes a skills menu into each worker, listing only the skills that are actually installed, and adds Playwright or Context7 tools to the workers that use them only when those plugins are present. An agent whose tool list names a missing MCP server can fail to launch, so that list is never written ahead of time.
 Run `python3 <config>/harness/menus.py` again after adding or removing skills.
 
-Rerunning `install.sh` updates the files and changes nothing else. Uninstall removes the skills, agents, hooks, status line, rules block and the plugins and marketplaces it added. If nothing else changed, it puts back the original `settings.json` and `CLAUDE.md` byte for byte. The backup folder is kept.
+Rerunning `install.sh` updates the files and changes nothing else. Uninstall removes the skills, agents, hooks, status line, rules block and the plugins and marketplaces it added. If nothing else changed, it puts back the original `settings.json` and `CLAUDE.md` byte for byte. The backup folder is kept, and any queued jobs (with their logs and results) are moved into it.
 
 ## Who reads which rules
 
@@ -39,7 +39,7 @@ Each agent file holds only what makes that worker different. Claude Code has no 
 
 ## Context caps
 
-The main session compacts at 250k tokens. `claude-orchestrator` starts a session as the orchestrator agent with `--autocompact 400000`, which needs a model whose context window is larger than 400k. Subagent windows are set in each agent's frontmatter: Haiku 100k, Sonnet 120k to 150k, Opus, review-worker and all-skills-worker 200k.
+The main session compacts at 400k tokens, which needs a model whose context window is larger than 400k. `claude-orchestrator` starts a session as the orchestrator agent with `--autocompact 400000`. Subagent windows are set in each worker's frontmatter: Haiku 100k, Sonnet 120k to 150k, Opus, review-worker and all-skills-worker 200k. The agents inside skills (adversarial-verifier, learn-ledger's distiller and examiner) set none, so they get the session's 400k.
 An agent's `autoCompactWindow` can only lower the session's window, and it is ignored when the agent runs as the main thread, which is why the orchestrator uses the CLI flag.
 
 ## Requirements and limits

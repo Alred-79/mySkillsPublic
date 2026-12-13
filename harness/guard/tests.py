@@ -271,13 +271,34 @@ class Wrapup(unittest.TestCase):
         self.assertIsNotNone(self.stop(long_run, background_tasks=[{'type': 'shell', 'command': 'npm run dev'}]))
         self.assertIsNone(self.stop(long_run, background_tasks=None))
 
+    def test_wrapup_covers_requests_sent_while_work_ran(self):
+        def prompt(uuid, text):
+            return dict(self.PROMPT, uuid=uuid, message={'content': [{'type': 'text', 'text': text}]})
+        typed = {'type': 'attachment', 'attachment': {'type': 'queued_command', 'prompt': 'and also C',
+                                                      'commandMode': 'prompt', 'origin': {'kind': 'human'}}}
+        reply = {'type': 'assistant', 'message': {'content': [{'type': 'text', 'text': 'B answer'}]}}
+        running = [{'type': 'local_agent', 'status': 'running'}]
+        log = [prompt('a', 'start the long job'), self.calls('Agent')]
+        self.assertIsNone(self.stop(log, session_id='s1', background_tasks=running))
+        log += [prompt('b', 'quick question'), reply]
+        self.assertIsNone(self.stop(log, session_id='s1', background_tasks=running))
+        log += [self.REPORT, typed, self.calls('Read')]
+        reason = self.stop(log, session_id='s1')['reason']
+        for text in ('start the long job', 'quick question', 'and also C'):
+            self.assertIn(text, reason)
+        log += [reply]
+        self.assertIsNone(self.stop(log, session_id='s1', stop_hook_active=True))
+        log += [prompt('c', 'thanks'), reply]   # quick chat after the wrap-up
+        self.assertIsNone(self.stop(log, session_id='s1'))
+        self.assertEqual([f for f in os.listdir(wrapup.STATE) if f.startswith('wrapup-')], [])
+
     def test_only_real_servers_are_ignored(self):
         def busy(command):
             data = self.stop([self.PROMPT, self.calls('Agent')], background_tasks=[{'type': 'shell', 'command': command}])
             return data is None
-        for command in ('npm run dev', 'npm start', 'yarn start:dev', 'pnpm --filter web dev', 'next dev -p 3000', 'vite', 'python3 -m http.server 8000', 'python manage.py runserver', 'uvicorn app:app --reload', 'flask run', 'npx serve -s build', 'node server.js', 'tsc --watch', 'mkdocs serve', 'cd web && npm run preview'):
+        for command in ('npm run dev', 'npm start', 'yarn start:dev', 'pnpm --filter web dev', 'next dev -p 3000', 'vite', 'python3 -m http.server 8000', 'python manage.py runserver', 'uvicorn app:app --reload', 'flask run', 'npx serve -s build', 'node server.js', 'tsc --watch', 'mkdocs serve', 'cd web && npm run preview', 'node src/server.js', 'python3 server.py'):
             self.assertFalse(busy(command), command)
-        for command in ('python train.py --start-epoch 3', 'python eval.py --split dev', 'vite build', 'pytest test_server.py', 'python sync.py --server-url http://x', './run_benchmark.sh --no-watch', 'python preview_report.py'):
+        for command in ('python train.py --start-epoch 3', 'python eval.py --split dev', 'vite build', 'pytest test_server.py', 'python sync.py --server-url http://x', './run_benchmark.sh --no-watch', 'python preview_report.py', 'pytest tests/server.py', 'node scripts/migrate-server.js'):
             self.assertTrue(busy(command), command)
 
 
@@ -330,6 +351,95 @@ class Installer(unittest.TestCase):
         self.assertEqual(self.install('--uninstall').returncode, 0)
         self.assertEqual(self.files(), before)
 
+    def test_interrupted_uninstall_rerun_keeps_restored_files(self):
+        self.put('skills/adversarial-verify/SKILL.md', 'USER ORIGINAL')
+        self.put('agents/worker-sonnet.md', 'USER AGENT')
+        hook = {'hooks': [{'type': 'command', 'command': 'python3 "%s"' % os.path.join(self.cfg, 'guard', 'guard.py')}]}
+        with open(os.path.join(HERE, 'guard.py')) as f:
+            self.put('guard/guard.py', f.read())
+        self.put('settings.json', json.dumps({'model': 'x', 'hooks': {'PreToolUse': [hook]}}) + '\n')
+        before = self.files()
+        self.assertEqual(self.install('--skip-plugins').returncode, 0)
+        sys.path.insert(0, os.path.join(ROOT, 'harness'))
+        import install
+        from unittest import mock
+        real = install.shutil.rmtree
+        def stop_at_the_end(path, *a, **k):   # the last step: everything before it has been put back
+            if path == os.path.join(self.cfg, 'harness'):
+                raise KeyboardInterrupt
+            real(path, *a, **k)
+        with mock.patch.object(install, 'log', lambda *_: None), mock.patch.dict(os.environ, PATH=self.env['PATH']):
+            for fail_at in ('strip_our_hooks', 'rmtree'):
+                patch = (mock.patch.object(install, 'strip_our_hooks', side_effect=KeyboardInterrupt)
+                         if fail_at == 'strip_our_hooks' else mock.patch.object(install.shutil, 'rmtree', stop_at_the_end))
+                with patch, self.assertRaises(KeyboardInterrupt):
+                    install.uninstall(self.cfg)
+            install.uninstall(self.cfg)
+        self.assertEqual(self.files(), before)
+
+    def in_process(self, *steps):
+        """Run install/uninstall steps in this process; a step is (function, patch or None)."""
+        sys.path.insert(0, os.path.join(ROOT, 'harness'))
+        import install
+        from unittest import mock
+        with mock.patch.object(install, 'log', lambda *_: None), mock.patch.dict(os.environ, PATH=self.env['PATH']):
+            for step, patch in steps:
+                if patch is None:
+                    step(install)
+                    continue
+                with patch(install), self.assertRaises(KeyboardInterrupt):
+                    step(install)
+
+    def stop_when(self, attr, name):
+        """A patch that raises KeyboardInterrupt the first time install.<attr> is given a path ending in `name`."""
+        from unittest import mock
+        def patch(install):
+            obj, fn = (install.os, 'replace') if attr == 'replace' else (install, attr)
+            real = getattr(obj, fn)
+            def stop(*a, **k):
+                if str(a[-1] if attr == 'replace' else a[0]).endswith(name):
+                    raise KeyboardInterrupt
+                return real(*a, **k)
+            return mock.patch.object(obj, fn, stop)
+        return patch
+
+    def test_interrupted_settings_write_does_not_double_restored_hooks(self):
+        with open(os.path.join(HERE, 'guard.py')) as f:
+            path = self.put('guard/guard.py', f.read())
+        self.put('settings.json', json.dumps({'hooks': {'PreToolUse': [
+            {'hooks': [{'type': 'command', 'command': f'python3 "{path}"'}]}]}}) + '\n')
+        before = self.files()
+        install_ = lambda i: i.Install(self.cfg, True).steps()
+        self.in_process((install_, self.stop_when('write_json', 'settings.json')), (install_, None),
+                        (lambda i: i.uninstall(self.cfg), None))
+        self.assertEqual(self.files(), before)
+
+    def test_interrupted_claude_md_write_keeps_the_users_text(self):
+        self.put('CLAUDE.md', 'MY OWN RULES\n')
+        before = self.files()
+        uninstall = lambda i: i.uninstall(self.cfg)
+        stop = self.stop_when('replace', 'CLAUDE.md')
+        self.in_process((lambda i: i.Install(self.cfg, True).steps(), None), (uninstall, stop))
+        with open(os.path.join(self.cfg, 'CLAUDE.md')) as f:
+            self.assertIn('MY OWN RULES', f.read())
+        self.in_process((uninstall, None))
+        self.assertEqual(self.files(), before)
+        with open(os.path.join(self.cfg, 'CLAUDE.md'), 'a') as f:   # the file now differs from the backup
+            f.write('ADDED LATER\n')
+        self.in_process((lambda i: i.Install(self.cfg, True).steps(), None), (uninstall, stop))
+        with open(os.path.join(self.cfg, 'CLAUDE.md')) as f:
+            self.assertIn('ADDED LATER', f.read())
+
+    def test_uninstall_keeps_queued_jobs(self):
+        self.assertEqual(self.install('--skip-plugins').returncode, 0)
+        self.put('harness/guard/queue/train/result.txt', 'job output')
+        out = self.install('--uninstall')
+        self.assertIn('queued jobs kept', out.stdout)
+        kept = [os.path.join(d, f) for d, _, fs in os.walk(os.path.join(self.cfg, 'backups')) for f in fs
+                if f == 'result.txt']
+        self.assertEqual(len(kept), 1)
+        self.assertFalse(os.path.exists(os.path.join(self.cfg, 'harness')))
+
     def test_plugin_timeout_does_not_stop_the_install(self):
         sys.path.insert(0, os.path.join(ROOT, 'harness'))
         import install
@@ -377,6 +487,16 @@ class Installer(unittest.TestCase):
         workers = [f for f in os.listdir(os.path.join(ROOT, 'agents')) if f.endswith('.md') and f != 'orchestrator.md']
         with open(os.path.join(ROOT, 'docs', 'HARNESS.md')) as f:
             self.assertIn(f'{len(workers)} workers and the orchestrator', f.read())
+
+    def test_main_session_window_is_400k_and_documented(self):
+        out = self.install('--skip-plugins')
+        self.assertIn('autoCompactWindow 400000', out.stdout)
+        with open(os.path.join(self.cfg, 'settings.json')) as f:
+            self.assertEqual(json.load(f)['autoCompactWindow'], 400000)
+        with open(os.path.join(ROOT, 'docs', 'HARNESS.md')) as f:
+            doc = f.read()
+        self.assertIn('main session compacts at 400k', doc)
+        self.assertNotIn('250k', doc)
 
 
 if __name__ == '__main__':

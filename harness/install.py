@@ -24,7 +24,7 @@ import menus  # noqa: E402
 BEGIN = '<!-- coding-harness:begin (managed by mySkillsPublic install.py; edits inside are replaced) -->'
 END = '<!-- coding-harness:end -->'
 ABSENT = '__absent__'
-MAIN_WINDOW = 250000
+MAIN_WINDOW = 400000
 # Listed by name only, so the description costs the session no context. Still usable: workers read a skill by path.
 # Test a skill before adding it: without its description the session stopped picking codebase-design and explain-changes.
 SKILL_OVERRIDES = {name: 'name-only' for name in
@@ -52,6 +52,18 @@ def write_json(path, data):
         json.dump(data, f, indent=2)
         f.write('\n')
     os.replace(tmp, path)
+
+
+def write_text(path, text):
+    """Written whole or not at all, so an interruption never leaves the user's file cut short."""
+    with open(path + '.tmp', 'w') as f:
+        f.write(text)
+    os.replace(path + '.tmp', path)
+
+
+def put_back(original, path):
+    shutil.copy2(original, path + '.tmp')
+    os.replace(path + '.tmp', path)
 
 
 def claude_cli(args, env):
@@ -310,7 +322,7 @@ class Install:
             hooks.setdefault(event, []).extend(groups)
         self.save()  # what settings.json held before, recorded before it changes
         write_json(path, s)
-        log('  settings.json: hooks, status line and autoCompactWindow 250000 merged')
+        log(f'  settings.json: hooks, status line and autoCompactWindow {MAIN_WINDOW} merged')
 
     def set_aside_copies(self, hooks):
         """Hooks that run a hand-installed copy of these scripts would run twice; uninstall puts them back."""
@@ -323,7 +335,8 @@ class Install:
                 if not copies:
                     kept.append(group)
                     continue
-                replaced.append([event, i, dict(group, hooks=copies)])
+                if [event, i, dict(group, hooks=copies)] not in replaced:  # a rerun after an interruption
+                    replaced.append([event, i, dict(group, hooks=copies)])
                 log(f'  settings.json: {event} hook on your own copy of the guard replaced (uninstall restores it)')
                 if len(copies) < len(inner):
                     kept.append(dict(group, hooks=[h for h in inner if h not in copies]))
@@ -351,8 +364,7 @@ class Install:
             text = text[:text.index(BEGIN)] + block + text[text.index(END) + len(END):]
         else:
             text = (text.rstrip() + '\n\n' if text.strip() else '') + block + '\n'
-        with open(path, 'w') as f:
-            f.write(text)
+        write_text(path, text)
         log('  CLAUDE.md: rules block written')
 
     def run(self):
@@ -412,6 +424,9 @@ def uninstall(cfg):
     if m is None:
         sys.exit(f'No harness manifest in {h}; nothing to uninstall.')
     log(f'Removing the coding harness from {cfg}')
+
+    def save():
+        write_json(os.path.join(h, 'manifest.json'), m)
     claude = shutil.which('claude')
     env = dict(os.environ, CLAUDE_CONFIG_DIR=cfg)
     for pid in reversed(m['plugins_added']):
@@ -420,25 +435,29 @@ def uninstall(cfg):
     for name in reversed(m['marketplaces_added']):
         if claude and claude_cli([claude, 'plugin', 'marketplace', 'remove', name], env) is None:
             log(f'  marketplace {name}: removal timed out; remove it with /plugin')
-    for name in m['skills']:
-        p = os.path.join(cfg, 'skills', name)
-        if os.path.isdir(p) and not os.path.islink(p):
-            shutil.rmtree(p)
-        elif os.path.lexists(p):
-            os.remove(p)
-    for name in m['agents']:
-        p = os.path.join(cfg, 'agents', name + '.md')
-        if os.path.lexists(p):
-            os.remove(p)
+    # Each copy of ours is struck from the manifest before any original is put back, so that a rerun after an
+    # interruption never deletes an original it already restored.
+    for key, path_of in (('skills', lambda n: os.path.join(cfg, 'skills', n)),
+                         ('agents', lambda n: os.path.join(cfg, 'agents', n + '.md'))):
+        while m[key]:
+            p = path_of(m[key][-1])
+            if os.path.isdir(p) and not os.path.islink(p):
+                shutil.rmtree(p)
+            elif os.path.lexists(p):
+                os.remove(p)
+            m[key].pop()
+            save()
     for sub in ('skills', 'agents'):  # drop the folders if we left them empty
         try:
             os.rmdir(os.path.join(cfg, sub))
         except OSError:
             pass
-    for path, saved in m['replaced'].items():
+    for path, saved in list(m['replaced'].items()):
         os.makedirs(os.path.dirname(path), exist_ok=True)
         if os.path.lexists(saved) and not os.path.lexists(path):
             shutil.move(saved, path)
+        del m['replaced'][path]
+        save()
     # settings.json: take out what we added; if nothing else changed, put the original bytes back
     spath = os.path.join(cfg, 'settings.json')
     s = load_json(spath, None)
@@ -466,11 +485,13 @@ def uninstall(cfg):
             if key in s and not s[key] and key not in before:
                 s.pop(key)
         if m['settings_original'] and load_json(original, None) == s:
-            shutil.copy2(original, spath)
+            put_back(original, spath)
         elif not m['settings_original'] and not s:
             os.remove(spath)
         else:
             write_json(spath, s)
+        m['hooks_replaced'] = []  # put back; a rerun must not add them twice
+        save()
     cpath = os.path.join(cfg, 'CLAUDE.md')
     if os.path.exists(cpath):
         text = open(cpath).read()
@@ -480,10 +501,18 @@ def uninstall(cfg):
         if m['claude_md_created'] and not text:
             os.remove(cpath)
         elif os.path.exists(original) and open(original).read().strip() == text:
-            shutil.copy2(original, cpath)
+            put_back(original, cpath)
         else:
-            with open(cpath, 'w') as f:
-                f.write(text + '\n')
+            write_text(cpath, text + '\n')
+    queue = os.path.join(h, 'guard', 'queue')
+    if os.path.isdir(queue) and os.listdir(queue):  # the user's job logs, results and handoff notes
+        kept, n = os.path.join(m['backup_dir'], 'queue'), 1
+        while os.path.exists(kept):
+            n += 1
+            kept = os.path.join(m['backup_dir'], f'queue-{n}')
+        os.makedirs(m['backup_dir'], exist_ok=True)
+        shutil.move(queue, kept)
+        log(f'  queued jobs kept in {kept}')
     shutil.rmtree(h)
     log(f'Done. The backup dir is left in place: {m["backup_dir"]}')
     plist = os.path.expanduser('~/Library/LaunchAgents/local.claude-queue.plist')

@@ -103,4 +103,10 @@ Found by an adversarial review; each has a test in `harness/guard/tests.py`.
 | guard/wrapup.py | Skips only running servers | `--start-epoch` and `--split dev` matched | Matches launch commands |
 | install.py | Safe over a hand-installed copy | Hooks ran twice; unload hint shown for other config dirs | Copies set aside and restored; hint checks the plist |
 | docs/HARNESS.md | 15 workers | 14 | Corrected |
+| install.py | Uninstall can be rerun after an interruption | A rerun deleted the skills and agents it had already put back, and restored set-aside hooks twice | Each copy is struck from the manifest before originals are restored; restored hooks are recorded |
+| install.py | Uninstall removes only what it added | It deleted the job queue, with job logs, results and handoff notes | Queue moved to the backup folder |
+| install.py | Interrupting is safe | `CLAUDE.md` and `settings.json` were rewritten in place | Written to a temp file and swapped in |
+| guard/wrapup.py | The wrap-up covers the run | A message sent while workers ran reset the count, so the run often got no wrap-up, and requests answered meanwhile were left out | A run that was still going lasts until all work is done; the hook lists every request in it |
+| guard/wrapup.py | Skips only running servers | `pytest tests/server.py` and `node scripts/migrate-server.js` matched | `server.js` counts only when a runtime launches it |
+| install.py, docs/HARNESS.md | Main session cap | 250k | Raised to 400k on request; agents inside skills set no window and get 400k |
 

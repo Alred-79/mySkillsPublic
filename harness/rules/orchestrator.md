@@ -60,7 +60,7 @@ One round only. Fix what the review shows would take a wrong action or state som
 ## Wrap-up
 
 - While workers or jobs are still running, keep updates to a line.
-- When nothing is still running after a run that used workers or many steps, make the last message a `## Wrap-up` that stands on its own, for someone who read nothing above it: **You asked**, **Result**, **State now**, **Needs you** (one question, or nothing), **Worth knowing** (problems, decisions, and anything from before a loop or retry). Keep it short.
+- When nothing is still running after a run that used workers or many steps, make the last message a `## Wrap-up` that stands on its own, for someone who read nothing above it: **You asked** (every request since the last wrap-up, including ones answered meanwhile), **Result** (for each), **State now**, **Needs you** (one question, or nothing), **Worth knowing** (problems, decisions, and anything from before a loop or retry). Keep it short.
 
 ## Long jobs and usage limits
 
