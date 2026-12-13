@@ -1,0 +1,75 @@
+{
+  "_comment": "Third-party plugins the workers use. The installer fetches each from its own marketplace; nothing here is copied into this repo. Licences as declared by each source on 2026-12-12.",
+  "marketplaces": {
+    "claude-plugins-official": "anthropics/claude-plugins-official",
+    "trailofbits": "trailofbits/skills"
+  },
+  "plugins": [
+    {
+      "id": "superpowers@claude-plugins-official",
+      "for": "TDD, debugging, plans, worktrees, code review, verification",
+      "source": "github.com/obra/superpowers",
+      "licence": "MIT"
+    },
+    {
+      "id": "skill-creator@claude-plugins-official",
+      "for": "writing and testing skills",
+      "source": "github.com/anthropics/claude-plugins-official",
+      "licence": "see source"
+    },
+    {
+      "id": "frontend-design@claude-plugins-official",
+      "for": "new UI work in frontend-worker",
+      "source": "github.com/anthropics/claude-plugins-official",
+      "licence": "see LICENSE in plugin"
+    },
+    {
+      "id": "playwright@claude-plugins-official",
+      "for": "browser MCP tools for frontend, browser, review and research workers",
+      "source": "github.com/anthropics/claude-plugins-official (Microsoft Playwright MCP)",
+      "licence": "see source"
+    },
+    {
+      "id": "context7@claude-plugins-official",
+      "for": "library docs MCP for the web researchers (remote service)",
+      "source": "github.com/anthropics/claude-plugins-official (Upstash Context7)",
+      "licence": "see source"
+    },
+    {
+      "id": "differential-review@trailofbits",
+      "for": "security-worker: review a diff or PR",
+      "source": "github.com/trailofbits/skills",
+      "licence": "CC-BY-SA-4.0"
+    },
+    {
+      "id": "insecure-defaults@trailofbits",
+      "for": "security-worker: unsafe defaults and secrets",
+      "source": "github.com/trailofbits/skills",
+      "licence": "CC-BY-SA-4.0"
+    },
+    {
+      "id": "supply-chain-risk-auditor@trailofbits",
+      "for": "security-worker: dependencies",
+      "source": "github.com/trailofbits/skills",
+      "licence": "CC-BY-SA-4.0"
+    },
+    {
+      "id": "static-analysis@trailofbits",
+      "for": "security-worker: Semgrep scans",
+      "source": "github.com/trailofbits/skills",
+      "licence": "CC-BY-SA-4.0"
+    },
+    {
+      "id": "sharp-edges@trailofbits",
+      "for": "security-worker: easy-to-misuse APIs",
+      "source": "github.com/trailofbits/skills",
+      "licence": "CC-BY-SA-4.0"
+    },
+    {
+      "id": "agentic-actions-auditor@trailofbits",
+      "for": "security-worker: GitHub Actions that run agents",
+      "source": "github.com/trailofbits/skills",
+      "licence": "CC-BY-SA-4.0"
+    }
+  ]
+}

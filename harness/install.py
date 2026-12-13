@@ -1,0 +1,389 @@
+#!/usr/bin/env python3
+"""Install, update or remove the coding harness in a Claude Code config dir.
+
+    ./install.sh                 install or update (safe to run again)
+    ./install.sh --uninstall     undo everything this installer did
+    options: --config-dir DIR (default $CLAUDE_CONFIG_DIR or ~/.claude), --skip-plugins
+
+What it touches, all recorded in <config>/harness/manifest.json so uninstall can reverse it:
+  agents/<name>.md            workers, the orchestrator, and agents nested in this repo's skills
+  skills/<name>/              this repo's skills (without their evals)
+  harness/                    guard hooks, job queue, menu generator, orchestrator launcher, scheduler template
+  settings.json               hooks, status line and autoCompactWindow merged in, after a backup
+  CLAUDE.md                   one marked block of routing and working rules
+  plugins                     third-party plugins from harness/plugins.json, installed from their own sources
+It never loads the scheduler; the summary says how to.
+"""
+import argparse, datetime, json, os, re, shutil, subprocess, sys
+
+REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, os.path.join(REPO, 'harness'))
+import menus  # noqa: E402
+
+BEGIN = '<!-- coding-harness:begin (managed by mySkillsPublic install.py; edits inside are replaced) -->'
+END = '<!-- coding-harness:end -->'
+ABSENT = '__absent__'
+MAIN_WINDOW = 250000
+GUARD_FILES = ['guard.py', 'route.py', 'usage.py', 'statusline.py', 'cq', 'tests.py']
+
+
+def log(msg):
+    print(msg, flush=True)
+
+
+def load_json(path, default):
+    try:
+        with open(path) as f:
+            return json.load(f)
+    except FileNotFoundError:
+        return default
+
+
+def write_json(path, data):
+    tmp = path + '.tmp'
+    with open(tmp, 'w') as f:
+        json.dump(data, f, indent=2)
+        f.write('\n')
+    os.replace(tmp, path)
+
+
+def repo_skills():
+    return sorted(d for d in os.listdir(REPO)
+                  if os.path.isfile(os.path.join(REPO, d, 'SKILL.md')))
+
+
+def frontmatter_name(path):
+    with open(path) as f:
+        text = f.read()
+    m = re.match(r'---\n(.*?)\n---', text, flags=re.S)
+    n = m and re.search(r'^name:\s*(\S+)', m.group(1), flags=re.M)
+    return n.group(1) if n else None
+
+
+def repo_agents():
+    """Agent name -> source file: agents/ plus agents nested in skill folders (Claude Code does not find those)."""
+    out = {}
+    for f in sorted(os.listdir(os.path.join(REPO, 'agents'))):
+        if f.endswith('.md'):
+            out[f[:-3]] = os.path.join(REPO, 'agents', f)
+    for skill in repo_skills():
+        folder = os.path.join(REPO, skill, 'agents')
+        for f in sorted(os.listdir(folder)) if os.path.isdir(folder) else []:
+            name = frontmatter_name(os.path.join(folder, f))
+            if name:  # files without frontmatter are prompt templates the skill reads by path
+                out[name] = os.path.join(folder, f)
+    return out
+
+
+class Install:
+    def __init__(self, cfg, skip_plugins):
+        self.cfg = os.path.abspath(cfg)
+        self.h = os.path.join(self.cfg, 'harness')
+        self.skip_plugins = skip_plugins
+        self.py = shutil.which('python3') or sys.executable  # a stable path survives Python upgrades
+        self.mpath = os.path.join(self.h, 'manifest.json')
+        self.m = load_json(self.mpath, None)
+        self.first = self.m is None
+        if self.first:
+            stamp = datetime.datetime.now().strftime('%Y%m%d-%H%M%S')
+            self.m = {'version': 1, 'backup_dir': os.path.join(self.cfg, 'backups', f'harness-{stamp}'),
+                      'skills': [], 'agents': [], 'replaced': {}, 'settings_prev': {}, 'settings_original': None,
+                      'statusline_added': False, 'plugins_added': [], 'marketplaces_added': [],
+                      'claude_md_created': False}
+        self.backup = self.m['backup_dir']
+
+    # ---- helpers
+    def keep_original(self, path):
+        """Before first replacing a file or folder we did not create, move it into the backup dir."""
+        if not os.path.lexists(path) or path in self.m['replaced']:
+            return
+        rel = os.path.relpath(path, self.cfg)
+        dest = os.path.join(self.backup, 'replaced', rel)
+        os.makedirs(os.path.dirname(dest), exist_ok=True)
+        shutil.move(path, dest)
+        self.m['replaced'][path] = dest
+        log(f'  kept your existing {rel} in the backup dir')
+
+    def hook_cmd(self, script):
+        return f'"{self.py}" "{os.path.join(self.h, "guard", script)}"'
+
+    def our_hooks(self):
+        guard = {'type': 'command', 'command': self.hook_cmd('guard.py'), 'timeout': 15}
+        route = {'type': 'command', 'command': self.hook_cmd('route.py'), 'timeout': 15}
+        return {'PreToolUse': [{'matcher': '*', 'hooks': [guard]},
+                               {'matcher': 'Agent|Task|WebSearch|WebFetch', 'hooks': [route]}],
+                'PostToolUse': [{'matcher': '*', 'hooks': [guard]}]}
+
+    # ---- steps
+    def files(self):
+        os.makedirs(os.path.join(self.h, 'guard', 'state'), exist_ok=True)  # scheduler log lives here
+        for f in GUARD_FILES:
+            dst = os.path.join(self.h, 'guard', f)
+            shutil.copy2(os.path.join(REPO, 'harness', 'guard', f), dst)
+            os.chmod(dst, 0o755)
+        for f in ('menus.py', 'install.py', 'plugins.json', 'rules.md'):
+            shutil.copy2(os.path.join(REPO, 'harness', f), os.path.join(self.h, f))
+        os.makedirs(os.path.join(self.h, 'bin'), exist_ok=True)
+        launcher = os.path.join(self.h, 'bin', 'claude-orchestrator')
+        env = '' if self.cfg == os.path.expanduser('~/.claude') else f'export CLAUDE_CONFIG_DIR="{self.cfg}"\n'
+        with open(launcher, 'w') as f:
+            f.write('#!/bin/sh\n# Main thread = orchestrator agent, compacting at 400k tokens.\n'
+                    f'{env}exec claude --agent orchestrator --autocompact 400000 "$@"\n')
+        os.chmod(launcher, 0o755)
+        with open(os.path.join(REPO, 'harness', 'launchd', 'local.claude-queue.plist.template')) as f:
+            plist = f.read()
+        path_env = os.pathsep.join(p for p in [os.path.dirname(shutil.which('claude') or ''), '/usr/local/bin',
+                                               '/opt/homebrew/bin', '/usr/bin', '/bin'] if p)
+        plist = (plist.replace('{{PYTHON}}', self.py).replace('{{CQ}}', os.path.join(self.h, 'guard', 'cq'))
+                 .replace('{{PATH}}', path_env).replace('{{CONFIG_DIR}}', self.cfg)
+                 .replace('{{LOG}}', os.path.join(self.h, 'guard', 'state', 'scheduler.log')))
+        os.makedirs(os.path.join(self.h, 'launchd'), exist_ok=True)
+        with open(os.path.join(self.h, 'launchd', 'local.claude-queue.plist'), 'w') as f:
+            f.write(plist)
+
+    def skills(self):
+        root = os.path.join(self.cfg, 'skills')
+        os.makedirs(root, exist_ok=True)
+        for name in repo_skills():
+            dst = os.path.join(root, name)
+            if name not in self.m['skills']:
+                self.keep_original(dst)
+                self.m['skills'].append(name)
+            if os.path.lexists(dst):
+                shutil.rmtree(dst) if os.path.isdir(dst) and not os.path.islink(dst) else os.remove(dst)
+            shutil.copytree(os.path.join(REPO, name), dst,
+                            ignore=shutil.ignore_patterns('evals', '__pycache__', '.DS_Store'))
+        log(f'  skills: {len(repo_skills())} installed')
+
+    def agents(self):
+        root = os.path.join(self.cfg, 'agents')
+        os.makedirs(root, exist_ok=True)
+        for name, src in repo_agents().items():
+            dst = os.path.join(root, name + '.md')
+            if name not in self.m['agents']:
+                self.keep_original(dst)
+                self.m['agents'].append(name)
+            with open(src) as f:
+                text = f.read()
+            with open(dst, 'w') as f:
+                f.write(text.replace('{{HARNESS}}', self.h))
+        log(f'  agents: {len(self.m["agents"])} installed')
+
+    def plugins(self):
+        spec = load_json(os.path.join(REPO, 'harness', 'plugins.json'), {})
+        claude = shutil.which('claude')
+        if self.skip_plugins or not claude:
+            log('  plugins: skipped' + ('' if claude else ' (claude CLI not on PATH)') +
+                '; menus list only skills that are present')
+            return
+        env = dict(os.environ, CLAUDE_CONFIG_DIR=self.cfg)
+        known = load_json(os.path.join(self.cfg, 'plugins', 'known_marketplaces.json'), {})
+        for name, source in spec.get('marketplaces', {}).items():
+            if name in known:
+                continue
+            r = subprocess.run([claude, 'plugin', 'marketplace', 'add', source, '--scope', 'user'],
+                               capture_output=True, text=True, env=env, timeout=600)
+            if r.returncode == 0:
+                self.m['marketplaces_added'].append(name)
+            else:
+                log(f'  marketplace {name}: failed ({(r.stderr or r.stdout).strip()[:200]})')
+        installed = load_json(os.path.join(self.cfg, 'plugins', 'installed_plugins.json'), {}).get('plugins', {})
+        ok, failed = 0, []
+        for p in spec.get('plugins', []):
+            if p['id'] in installed:
+                continue
+            r = subprocess.run([claude, 'plugin', 'install', p['id'], '--scope', 'user'],
+                               capture_output=True, text=True, env=env, timeout=600)
+            if r.returncode == 0:
+                self.m['plugins_added'].append(p['id'])
+                ok += 1
+            else:
+                failed.append(p['id'])
+        log(f'  plugins: {ok} installed, {len(spec.get("plugins", [])) - ok - len(failed)} already present'
+            + (f', failed: {" ".join(failed)} (rerun later; the harness works without them)' if failed else ''))
+
+    def settings(self):
+        path = os.path.join(self.cfg, 'settings.json')
+        s = load_json(path, None) or {}
+        prev = self.m['settings_prev']
+        if 'autoCompactWindow' not in prev:
+            prev['autoCompactWindow'] = s.get('autoCompactWindow', ABSENT)
+        s['autoCompactWindow'] = MAIN_WINDOW
+        if 'statusLine' not in s:
+            s['statusLine'] = {'type': 'command', 'command': self.hook_cmd('statusline.py')}
+            self.m['statusline_added'] = True
+        elif self.m['statusline_added']:
+            s['statusLine']['command'] = self.hook_cmd('statusline.py')
+        else:
+            log('  status line: kept yours (the usage guard does not need it)')
+        hooks = s.setdefault('hooks', {})
+        strip_our_hooks(hooks, self.h)
+        for event, groups in self.our_hooks().items():
+            hooks.setdefault(event, []).extend(groups)
+        write_json(path, s)
+        log('  settings.json: hooks, status line and autoCompactWindow 250000 merged')
+
+    def snapshot(self):
+        """On the first run, back up settings.json and CLAUDE.md before anything (plugin installs included) edits them."""
+        if not self.first:
+            return
+        for name, key in (('settings.json', 'settings_original'), ('CLAUDE.md', 'claude_md_created')):
+            path = os.path.join(self.cfg, name)
+            exists = os.path.exists(path)
+            self.m[key] = exists if key == 'settings_original' else not exists
+            if exists:
+                os.makedirs(self.backup, exist_ok=True)
+                shutil.copy2(path, os.path.join(self.backup, name))
+
+    def claude_md(self):
+        path = os.path.join(self.cfg, 'CLAUDE.md')
+        text = open(path).read() if os.path.exists(path) else ''
+        with open(os.path.join(REPO, 'harness', 'rules.md')) as f:
+            rules = f.read().replace('{{HARNESS}}', self.h).strip()
+        block = f'{BEGIN}\n{rules}\n{END}'
+        if BEGIN in text and END in text:
+            text = text[:text.index(BEGIN)] + block + text[text.index(END) + len(END):]
+        else:
+            text = (text.rstrip() + '\n\n' if text.strip() else '') + block + '\n'
+        with open(path, 'w') as f:
+            f.write(text)
+        log('  CLAUDE.md: rules block written')
+
+    def run(self):
+        log(f'Installing the coding harness into {self.cfg}')
+        os.makedirs(self.h, exist_ok=True)
+        self.snapshot()
+        self.files()
+        self.skills()
+        self.agents()
+        self.plugins()
+        self.settings()
+        self.claude_md()
+        write_json(self.mpath, self.m)
+        missing = menus.regenerate(self.cfg, self.m['agents'])
+        if missing:
+            log('  menus: not installed, so left out: ' + ' '.join(sorted(missing)))
+        write_json(self.mpath, self.m)
+        log(f'Done. Backup of what was there before: {self.backup}')
+        log(f'Big multi-part jobs: {os.path.join(self.h, "bin", "claude-orchestrator")}')
+        if sys.platform == 'darwin':
+            log('Job queue scheduler (not loaded): cp '
+                f'"{os.path.join(self.h, "launchd", "local.claude-queue.plist")}" ~/Library/LaunchAgents/ '
+                '&& launchctl load ~/Library/LaunchAgents/local.claude-queue.plist')
+        else:
+            log(f'Job queue scheduler: run "{self.py} {os.path.join(self.h, "guard", "cq")} tick" from cron every 5 minutes')
+
+
+def strip_our_hooks(hooks, harness_dir):
+    """Remove hook entries whose command runs a script from this harness dir."""
+    marker = os.path.join(harness_dir, 'guard') + os.sep
+    for event in list(hooks):
+        kept = []
+        for group in hooks[event]:
+            inner = [h for h in group.get('hooks', []) if marker not in h.get('command', '')]
+            if inner:
+                kept.append(dict(group, hooks=inner))
+            elif not group.get('hooks'):
+                kept.append(group)
+        if kept:
+            hooks[event] = kept
+        else:
+            del hooks[event]
+
+
+def uninstall(cfg):
+    cfg = os.path.abspath(cfg)
+    h = os.path.join(cfg, 'harness')
+    m = load_json(os.path.join(h, 'manifest.json'), None)
+    if m is None:
+        sys.exit(f'No harness manifest in {h}; nothing to uninstall.')
+    log(f'Removing the coding harness from {cfg}')
+    claude = shutil.which('claude')
+    env = dict(os.environ, CLAUDE_CONFIG_DIR=cfg)
+    for pid in reversed(m['plugins_added']):
+        if claude:
+            subprocess.run([claude, 'plugin', 'uninstall', pid, '--scope', 'user'],
+                           capture_output=True, env=env, timeout=600)
+    for name in reversed(m['marketplaces_added']):
+        if claude:
+            subprocess.run([claude, 'plugin', 'marketplace', 'remove', name], capture_output=True, env=env, timeout=600)
+    for name in m['skills']:
+        p = os.path.join(cfg, 'skills', name)
+        if os.path.isdir(p) and not os.path.islink(p):
+            shutil.rmtree(p)
+        elif os.path.lexists(p):
+            os.remove(p)
+    for name in m['agents']:
+        p = os.path.join(cfg, 'agents', name + '.md')
+        if os.path.lexists(p):
+            os.remove(p)
+    for sub in ('skills', 'agents'):  # drop the folders if we left them empty
+        try:
+            os.rmdir(os.path.join(cfg, sub))
+        except OSError:
+            pass
+    for path, saved in m['replaced'].items():
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        if os.path.lexists(saved) and not os.path.lexists(path):
+            shutil.move(saved, path)
+    # settings.json: take out what we added; if nothing else changed, put the original bytes back
+    spath = os.path.join(cfg, 'settings.json')
+    s = load_json(spath, None)
+    if s is not None:
+        strip_our_hooks(s.get('hooks', {}), h)
+        if not s.get('hooks'):
+            s.pop('hooks', None)
+        for key, value in m['settings_prev'].items():
+            if value == ABSENT:
+                s.pop(key, None)
+            else:
+                s[key] = value
+        if m['statusline_added'] and os.path.join(h, 'guard') in json.dumps(s.get('statusLine', '')):
+            s.pop('statusLine', None)
+        for pid in m['plugins_added']:
+            s.get('enabledPlugins', {}).pop(pid, None)
+        original = os.path.join(m['backup_dir'], 'settings.json')
+        before = load_json(original, {}) if m['settings_original'] else {}
+        for key in ('enabledPlugins', 'extraKnownMarketplaces'):  # emptied by the plugin removals above
+            if key in s and not s[key] and key not in before:
+                s.pop(key)
+        if m['settings_original'] and load_json(original, None) == s:
+            shutil.copy2(original, spath)
+        elif not m['settings_original'] and not s:
+            os.remove(spath)
+        else:
+            write_json(spath, s)
+    cpath = os.path.join(cfg, 'CLAUDE.md')
+    if os.path.exists(cpath):
+        text = open(cpath).read()
+        if BEGIN in text and END in text:
+            text = (text[:text.index(BEGIN)].rstrip() + '\n' + text[text.index(END) + len(END):].lstrip('\n')).strip()
+        original = os.path.join(m['backup_dir'], 'CLAUDE.md')
+        if m['claude_md_created'] and not text:
+            os.remove(cpath)
+        elif os.path.exists(original) and open(original).read().strip() == text:
+            shutil.copy2(original, cpath)
+        else:
+            with open(cpath, 'w') as f:
+                f.write(text + '\n')
+    shutil.rmtree(h)
+    log(f'Done. The backup dir is left in place: {m["backup_dir"]}')
+    if sys.platform == 'darwin' and os.path.exists(os.path.expanduser('~/Library/LaunchAgents/local.claude-queue.plist')):
+        log('If you loaded the scheduler: launchctl unload ~/Library/LaunchAgents/local.claude-queue.plist '
+            '&& rm ~/Library/LaunchAgents/local.claude-queue.plist')
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument('--config-dir', default=os.environ.get('CLAUDE_CONFIG_DIR') or os.path.expanduser('~/.claude'))
+    ap.add_argument('--skip-plugins', action='store_true', help='do not install third-party plugins')
+    ap.add_argument('--uninstall', action='store_true')
+    a = ap.parse_args()
+    if a.uninstall:
+        uninstall(a.config_dir)
+    else:
+        Install(a.config_dir, a.skip_plugins).run()
+
+
+if __name__ == '__main__':
+    main()

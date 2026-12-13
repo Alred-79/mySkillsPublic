@@ -99,7 +99,9 @@ The verifier is defined in `agents/adversarial-verifier.md` - a hardened agent (
 
 Claude Code does not auto-discover agents stored inside a skill folder. To get the named agent type, copy that file to `~/.claude/agents/` or the project's `.claude/agents/`.
 
-**Portability fallback.** If the `adversarial-verifier` agent type is not available in the current environment, dispatch a `general-purpose` subagent and paste the contents of `agents/adversarial-verifier.md` inline as its instructions. The instructions are the same, but a `general-purpose` subagent also has edit tools, so read-only then rests on the prompt alone.
+**Verifier strength.** Run the verifier on a model at least as strong as the one that produced the artifact (pass `model` when you dispatch).
+
+**Portability fallback.** If the `adversarial-verifier` agent type is not available, dispatch `review-worker` if it exists, otherwise a `general-purpose` subagent, and paste the contents of `agents/adversarial-verifier.md` inline as its instructions. The instructions are the same, but those agents also have write tools, so read-only then rests on the prompt alone.
 
 ## Invocation
 

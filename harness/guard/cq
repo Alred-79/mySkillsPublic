@@ -1,0 +1,205 @@
+#!/usr/bin/env python3
+"""cq: a small queue that waits for jobs without using Claude, then starts Claude when there is room.
+
+  cq run NAME --then "what to decide" [--cwd DIR] -- python train.py   start a command, decide when it ends
+  cq add NAME --then "what to do" [--after FILE]                       do it when there is room (or FILE exists)
+  cq list | cq rm NAME | cq retry NAME
+  cq tick                                                              what the scheduler runs every 5 minutes
+"""
+import argparse, fcntl, json, os, shutil, subprocess, sys, time
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import usage
+
+QUEUE = os.environ.get('CLAUDE_GUARD_QUEUE') or os.path.join(usage.HERE, 'queue')
+START_BELOW = {'session': 85, 'week': 92}   # start a job only with this much room
+MAX_ATTEMPTS = 2
+MAX_CONTINUES = 4    # times a job may carry on from its own handoff note
+
+
+def path(name, *rest):
+    return os.path.join(QUEUE, name, *rest)
+
+
+def load(name):
+    with open(path(name, 'job.json')) as f:
+        return json.load(f)
+
+
+def save(job):
+    tmp = path(job['name'], 'job.tmp')
+    with open(tmp, 'w') as f:
+        json.dump(job, f, indent=1)
+    os.replace(tmp, path(job['name'], 'job.json'))
+
+
+def jobs():
+    if not os.path.isdir(QUEUE):
+        return []
+    found = [load(n) for n in os.listdir(QUEUE) if os.path.exists(path(n, 'job.json'))]
+    return sorted(found, key=lambda j: j['created'])
+
+
+def notify(text):
+    if os.environ.get('CLAUDE_GUARD_QUEUE') or not shutil.which('osascript'):
+        return
+    subprocess.run(['osascript', '-e', f'display notification {json.dumps(text)} with title "cq"'],
+                   capture_output=True)
+
+
+def create(args, command=None):
+    if os.path.exists(path(args.name, 'job.json')):
+        sys.exit(f'job {args.name!r} already exists (cq rm {args.name})')
+    os.makedirs(path(args.name), exist_ok=True)
+    job = {'name': args.name, 'then': args.then, 'cwd': os.path.abspath(args.cwd), 'model': args.model,
+           'max_turns': args.max_turns, 'created': time.time(), 'status': 'waiting', 'attempts': 0,
+           'after': os.path.abspath(args.after) if args.after else None, 'command': command, 'pid': None}
+    if command:
+        log = open(path(args.name, 'command.log'), 'w')
+        shell = '"$@"; echo $? > "$0"'
+        wrapper = ['/usr/bin/caffeinate', '-is'] if shutil.which('caffeinate') else []
+        job['pid'] = subprocess.Popen(wrapper + ['/bin/sh', '-c', shell, path(args.name, 'exit')] + command,
+                                      cwd=job['cwd'], stdout=log, stderr=subprocess.STDOUT,
+                                      stdin=subprocess.DEVNULL, start_new_session=True).pid
+    save(job)
+    print(f'queued {args.name}' + (f' (pid {job["pid"]}, log {path(args.name, "command.log")})' if command else ''))
+
+
+def alive(pid):
+    try:
+        os.kill(pid, 0)
+        return True
+    except OSError:
+        return False
+
+
+def ready(job):
+    """A sentence describing why the job can run now, or None."""
+    name = job['name']
+    if job['command']:
+        if os.path.exists(path(name, 'exit')):
+            code = open(path(name, 'exit')).read().strip()
+            return f'The command finished with exit code {code}. Its log is at {path(name, "command.log")}.'
+        if job['pid'] and not alive(job['pid']):
+            time.sleep(1)
+            if not os.path.exists(path(name, 'exit')):
+                return (f'The command stopped without an exit code (killed or the machine restarted). '
+                        f'Its log is at {path(name, "command.log")}.')
+        return None
+    if job['after']:
+        return f'The file {job["after"]} now exists.' if os.path.exists(job['after']) else None
+    return 'This is a queued task.'
+
+
+def has_room():
+    data = usage.refresh()
+    if not data:
+        return False
+    return all(usage.percent(data, key) < limit for key, limit in START_BELOW.items())
+
+
+def run_claude(job, why):
+    note = path(job['name'], 'handoff.md')
+    before = os.path.getmtime(note) if os.path.exists(note) else None
+    prompt = (f'You are running unattended from the job queue. {why}\n\nTask: {job["then"]}\n\n'
+              f'Handoff file: {note}. If it exists, an earlier run stopped early: read it and carry on. '
+              'Write to it only if you have to stop before the task is finished, and delete nothing else. '
+              'End by saying what you did.')
+    args = [usage.claude_bin(), '-p', prompt, '--model', job['model'], '--max-turns', str(job['max_turns']),
+            '--permission-mode', 'acceptEdits', '--add-dir', path(job['name']), '--output-format', 'json']
+    try:
+        done = subprocess.run(args, cwd=job['cwd'], capture_output=True, text=True, timeout=3600,
+                              env=dict(os.environ, CLAUDE_UNATTENDED='1'), stdin=subprocess.DEVNULL)
+        out = done.stdout + done.stderr
+        result = json.loads(done.stdout)
+        stopped = result.get('terminal_reason') == 'hook_stopped'    # the usage guard cut it off
+        ok = done.returncode == 0 and not result.get('is_error') and not stopped
+        text = result.get('result') or result.get('subtype') or out
+    except Exception as e:
+        stopped, ok, out, text = False, False, str(e), str(e)
+    with open(path(job['name'], 'result.txt'), 'a') as f:
+        f.write(f'--- {time.ctime()} ok={ok}\n{text}\n')
+    unfinished = os.path.exists(note) and os.path.getmtime(note) != before
+    return ok, stopped or unfinished, out
+
+
+def tick():
+    os.makedirs(QUEUE, exist_ok=True)
+    lock = open(os.path.join(QUEUE, '.lock'), 'w')
+    try:
+        fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+    except BlockingIOError:
+        return
+    for job in jobs():
+        if job['status'] == 'running':      # an earlier tick died mid-run
+            job['status'] = 'waiting'
+            save(job)
+        if job['status'] != 'waiting':
+            continue
+        why = ready(job)
+        if not why:
+            continue
+        if not has_room():
+            print(time.ctime(), 'ready but no room yet:', job['name'])
+            return
+        job['status'] = 'running'
+        save(job)
+        print(time.ctime(), 'starting', job['name'])
+        ok, unfinished, out = run_claude(job, why)
+        limited = not ok and ('usage limit' in out.lower() or 'limit · resets' in out.lower() or not has_room())
+        if unfinished:
+            job['continues'] = job.get('continues', 0) + 1
+            job['status'] = 'failed' if job['continues'] > MAX_CONTINUES else 'waiting'
+        elif ok:
+            job['status'] = 'done'
+        elif limited:
+            job['status'] = 'waiting'
+        else:
+            job['attempts'] += 1
+            job['status'] = 'failed' if job['attempts'] >= MAX_ATTEMPTS else 'waiting'
+        save(job)
+        notify(f'{job["name"]}: {job["status"]}')
+        print(time.ctime(), job['name'], job['status'])
+        return   # one job per tick, so usage is re-checked between jobs
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    sub = parser.add_subparsers(dest='cmd', required=True)
+    for cmd in ('run', 'add'):
+        p = sub.add_parser(cmd)
+        p.add_argument('name')
+        p.add_argument('--then', required=True)
+        p.add_argument('--cwd', default=os.getcwd())
+        p.add_argument('--model', default='sonnet')
+        p.add_argument('--max-turns', type=int, default=30)
+        p.add_argument('--after')
+    for cmd in ('rm', 'retry'):
+        sub.add_parser(cmd).add_argument('name')
+    sub.add_parser('list')
+    sub.add_parser('tick')
+    argv = sys.argv[1:]
+    command = None
+    if argv[:1] == ['run']:
+        if '--' not in argv:
+            sys.exit('usage: cq run NAME --then "..." -- COMMAND...')
+        command = argv[argv.index('--') + 1:]
+        argv = argv[:argv.index('--')]
+    args = parser.parse_args(argv)
+    if args.cmd in ('run', 'add'):
+        create(args, command)
+    elif args.cmd == 'list':
+        for job in jobs():
+            print(f'{job["status"]:8} {job["name"]:24} {job["then"][:70]}')
+    elif args.cmd == 'rm':
+        shutil.rmtree(path(args.name))
+    elif args.cmd == 'retry':
+        job = load(args.name)
+        job.update(status='waiting', attempts=0)
+        save(job)
+    else:
+        tick()
+
+
+if __name__ == '__main__':
+    main()
