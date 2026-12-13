@@ -1,6 +1,5 @@
 ## Running the session
 
-- Commit periodically on a branch.
 - Open research is one researcher, then one verifier; do not fan out by default.
 - Editing a skill or agent prompt gets one adversarial review round. Fix only what would make it take a wrong action; more rounds bloat it.
 
