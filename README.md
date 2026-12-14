@@ -4,16 +4,6 @@ A Claude Code harness built on [superpowers](https://github.com/obra/superpowers
 
 One script installs it. Another takes it out again.
 
-## What changes after you install it
-
-- **Work goes to the cheapest worker that can do it.** There are 14 workers on Haiku, Sonnet or Opus, each scoped to one kind of job. The session's rules carry the routing table, and a hook sends `general-purpose` calls to a Sonnet worker and moves web lookups off Opus.
-- **Each worker sees a short skill menu.** The installer writes into each worker only the skills that fit its job and are actually installed. The worker opens a skill when the task calls for it.
-- **Context stays bounded.** Workers compact at 100k to 200k tokens depending on the model. One that nears its limit ends with a handoff block, and a fresh worker of the same tier finishes. The main session compacts at 400k.
-- **The session stops before your plan limit does.** At 90% of the 5-hour window or 95% of the week, a guard blocks new workers and asks for a handoff note. The `cq` queue starts a new run from that note after the reset.
-- **Results are checked before they are called done.** For multi-file or risky code, security work, research you will act on, and anything you publish, the rules hand the artifact (not the conclusion) to `review-worker` for one round.
-- **A long run ends with a wrap-up you can read cold.** After a run that used workers or many tool calls, a Stop hook asks once for a summary: what you asked, the result, the state now, and what needs you.
-- **Uninstall puts things back.** Every change is recorded in a manifest. If nothing else touched them, `settings.json` and `CLAUDE.md` come back byte for byte.
-
 ## Install
 
 ```sh
@@ -86,6 +76,16 @@ Also installed:
 - Plugins: superpowers, Trail of Bits and Anthropic's. Playwright and Context7 add tools to the workers that use them.
 
 [Which worker gets which skill](docs/SKILLS.md) · [What each skill does, and installing just one](docs/REPO-SKILLS.md)
+
+## What changes after you install it
+
+- **Context stays bounded.** Workers compact at 100k to 200k tokens depending on the model. One that nears its limit ends with a handoff block, and a fresh worker of the same tier finishes. The main session compacts at 400k.
+- **The session stops before your plan limit does.** At 90% of the 5-hour window or 95% of the week, a guard blocks new workers and asks for a handoff note. The `cq` queue starts a new run from that note after the reset.
+- **Results are checked before they are called done.** For multi-file or risky code, security work, research you will act on, and anything you publish, the rules hand the artifact (not the conclusion) to `review-worker` for one round.
+- **A long run ends with a wrap-up you can read cold.** After a run that used workers or many tool calls, a Stop hook asks once for a summary: what you asked, the result, the state now, and what needs you.
+- **Uninstall puts things back.** Every change is recorded in a manifest. If nothing else touched them, `settings.json` and `CLAUDE.md` come back byte for byte.
+- **Work goes to the cheapest worker that can do it.** There are 14 workers on Haiku, Sonnet or Opus, each scoped to one kind of job. The session's rules carry the routing table, and a hook sends `general-purpose` calls to a Sonnet worker and moves web lookups off Opus.
+- **Each worker sees a short skill menu.** The installer writes into each worker only the skills that fit its job and are actually installed. The worker opens a skill when the task calls for it.
 
 ## Requirements and limits
 
