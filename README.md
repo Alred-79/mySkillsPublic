@@ -1,6 +1,8 @@
 # mySkillsPublic
 
-A harness for Claude Code. One script adds workers, routing, skill menus, a usage guard and a job queue to a plain install. Another script takes them out again.
+A Claude Code harness built on [superpowers](https://github.com/obra/superpowers) and on skills from [Matt Pocock](https://github.com/mattpocock/skills), [Everything Claude Code](https://github.com/affaan-m/everything-claude-code) (ECC) and [Trail of Bits](https://github.com/trailofbits/skills), with 14 specialized workers and 12 skills of its own. Each of those 12 ships its own eval cases (not yet run).
+
+One script installs it. Another takes it out again.
 
 ## What changes after you install it
 
@@ -32,28 +34,58 @@ Queued jobs run only while the queue scheduler is loaded. The installer prints t
   <img src="docs/assets/flow-light.svg" width="100%" alt="One request moving through the harness. The main session routes it to the cheapest worker that fits (Haiku, Sonnet or Opus, each with its own skill menu and context cap). The result goes to review-worker, then a Stop hook asks for a wrap-up. Underneath, a usage guard checks every tool call. Near the limit it blocks new workers, a handoff note is written, and after the reset the cq queue starts a new run from that note.">
 </picture>
 
-Everything plugs into files and hooks Claude Code already reads. The rules are split so each side carries only what it needs: a marked block in `CLAUDE.md` for both, a SessionStart hook for the session, and a SubagentStart hook for workers.
+Which file does what, once installed:
 
-| Piece | Lives in | Does |
-|---|---|---|
-| Session rules | `harness/rules/orchestrator.md` | Routing table, which skill when, what needs review, wrap-up format, long jobs |
-| Worker rules | `harness/rules/subagent.md` | Short returns, the handoff block, commit and queue rules |
-| Workers | `agents/` | One file per worker, with its model and context cap |
-| Skill menus | `harness/menus.py` | Writes installed skills into each worker. Rerun it after adding skills |
-| Router | `harness/guard/route.py` | Hook on agent and web calls |
-| Usage guard | `harness/guard/guard.py` | Hook around every tool call. Reads `claude -p /usage`, which makes no model call |
-| Job queue | `harness/guard/cq` | Waits for a command or the reset without using Claude, then starts a run |
-| Wrap-up | `harness/guard/wrapup.py` | Stop hook that asks once, after the run is over |
-| Big jobs | `harness/bin/claude-orchestrator` | Written at install. Starts a session as the orchestrator agent |
+```text
+~/.claude/
+├── CLAUDE.md                  marked block: rules for every agent  (from shared.md)
+├── settings.json              hooks, status line, 400k session cap
+├── agents/*.md                one per worker: model, context cap, skill menu
+├── skills/*/SKILL.md          opened only when a task calls for it
+└── harness/
+    ├── rules/orchestrator.md  main session only: routing, review, wrap-up
+    ├── rules/subagent.md      workers only: short returns, handoffs
+    ├── guard/                 usage guard, router, job queue (cq), wrap-up hook
+    └── bin/claude-orchestrator  start a big job with an Opus coordinator
+```
 
-Every file the installer touches, and why this is an installer and not a plugin: [docs/HARNESS.md](docs/HARNESS.md).
+Every file the installer touches, and why it is not a plugin: [docs/HARNESS.md](docs/HARNESS.md).
+
+## Workers
+
+| Model | Workers |
+|---|---|
+| Haiku | `Explore` (local search), `worker-haiku` (small edits) |
+| Sonnet | `worker-sonnet` (implementation), `engineering-worker`, `frontend-worker`, `data-worker`, `writing-worker`, `research-worker` (reports), `web-researcher` (lookups), `browser-worker`, `review-worker` (tries to refute results), `all-skills-worker` |
+| Opus | `worker-opus` (hard bugs, design), `security-worker` |
+
+`orchestrator` (Opus) is a fifteenth agent file: the coordinator that `claude-orchestrator` starts.
 
 ## Skills
 
-The harness installs the 12 skills written in this repo, 5 more copied into [third-party/](third-party/), and plugins from superpowers, Trail of Bits and Anthropic. Playwright and Context7 add tools to the workers that use them.
+The 12 written here, each with an `evals/` folder:
 
-- Which worker gets which skill, and when the main session loads one: [docs/SKILLS.md](docs/SKILLS.md)
-- What each skill in this repo does, and how to install one on its own: [docs/REPO-SKILLS.md](docs/REPO-SKILLS.md)
+| Skill | For |
+|---|---|
+| [adversarial-verify](adversarial-verify/) | A blind second agent tries to refute a result |
+| [fix-issue](fix-issue/) | Reproduce a bug, find the cause, prove the fix |
+| [explain-changes](explain-changes/) | Brief a reviewer on a change before it ships |
+| [productionize](productionize/) | Failures that only show under real traffic |
+| [cost-optimizer](cost-optimizer/) | Cloud and LLM waste, found from the code |
+| [better-tools](better-tools/) | Better or maintained replacements for dependencies |
+| [statistician](statistician/) | Analysis that checks for leakage, bad joins and multiple testing |
+| [revamp-ui](revamp-ui/) | Redesign an existing UI against agreed settings |
+| [3d-ui-optimizer](3d-ui-optimizer/) | 3D and motion UI with the cheapest technique that works |
+| [skill-sourcer](skill-sourcer/) | Find a skill and safety-check it before installing |
+| [microworld](microworld/) | A playable explainer built from real execution traces |
+| [learn-ledger](learn-ledger/) | Tutoring scored from what you actually answered |
+
+Also installed:
+
+- Copied into [third-party/](third-party/): `codebase-design`, `prototype`, `writing-for-agents` (Matt Pocock), `browser-qa`, `database-migrations` (ECC).
+- Plugins: superpowers, Trail of Bits and Anthropic's. Playwright and Context7 add tools to the workers that use them.
+
+[Which worker gets which skill](docs/SKILLS.md) · [What each skill does, and installing just one](docs/REPO-SKILLS.md)
 
 ## Requirements and limits
 
