@@ -14,9 +14,9 @@ A harness for Claude Code. One script adds workers, routing, skill menus, a usag
 
 ## Install
 
-Clone this repo, then from its folder:
-
 ```sh
+git clone https://github.com/Alred-79/mySkillsPublic.git
+cd mySkillsPublic
 ./install.sh        # into ~/.claude, or $CLAUDE_CONFIG_DIR if set
 ./uninstall.sh      # remove what install.sh added
 ```
