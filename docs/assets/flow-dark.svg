@@ -1,0 +1,74 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 540" width="1000" height="540" role="img" aria-labelledby="t d">
+<title id="t">How one request moves through the harness</title>
+<desc id="d">Your request reaches the main session, which routes it to the cheapest worker that fits: Haiku, Sonnet or Opus, each with its own skill menu and context cap. The result goes to review-worker, then the run ends with a wrap-up. A usage guard checks every tool call; near the limit it blocks new workers, a handoff note is written and after the reset the cq queue starts a new run from that note.</desc>
+<defs>
+<marker id="h-blue" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#4493f8"/></marker>
+<marker id="h-green" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#3fb950"/></marker>
+<marker id="h-orange" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#f0883e"/></marker>
+<marker id="h-muted" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#9198a1"/></marker>
+<marker id="h-purple" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#ab7df8"/></marker>
+</defs>
+<style>text{font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif;fill:#e6edf3} .m{fill:#9198a1} .mono{font-family:ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace;font-size:14px;fill:#9198a1} .t{font-weight:600;font-size:18px} .b{font-size:15px}</style>
+<rect x="0.5" y="0.5" width="999" height="539" rx="14" fill="#0d1117" stroke="#3d444d"/>
+<text x="120" y="34" class="b" text-anchor="middle" font-weight="600">Your request</text>
+<path d="M120 42L120 76" stroke="#4493f8" stroke-width="2" fill="none" marker-end="url(#h-blue)"/>
+<rect x="25" y="80" width="190" height="190" rx="10" fill="#161b22" stroke="#4493f8" stroke-width="1.5"/>
+<text x="43" y="114" class="t" text-anchor="start">Main session</text>
+<text x="43" y="146" class="b m" text-anchor="start">Rules added at start:</text>
+<text x="43" y="168" class="b m" text-anchor="start">who gets each task,</text>
+<text x="43" y="190" class="b m" text-anchor="start">what needs review</text>
+<text x="43" y="220" class="b m" text-anchor="start">Compacts at 400k</text>
+<text x="43" y="252" class="mono" text-anchor="start">orchestrator.md</text>
+<path d="M215 175L281 175" stroke="#4493f8" stroke-width="2" fill="none" marker-end="url(#h-blue)"/>
+<text x="248" y="164" class="mono" text-anchor="middle">route</text>
+<rect x="285" y="80" width="290" height="190" rx="10" fill="#161b22" stroke="#4493f8" stroke-width="1.5"/>
+<text x="303" y="114" class="t" text-anchor="start">Cheapest worker that fits</text>
+<rect x="299" y="132" width="262" height="36" rx="10" fill="#0d1117" stroke="#3d444d" stroke-width="1.5"/>
+<text x="313" y="155" class="b" text-anchor="start" font-weight="600">Haiku</text>
+<text x="385" y="155" class="b m" text-anchor="start">search, quick edits</text>
+<rect x="299" y="176" width="262" height="36" rx="10" fill="#0d1117" stroke="#3d444d" stroke-width="1.5"/>
+<text x="313" y="199" class="b" text-anchor="start" font-weight="600">Sonnet</text>
+<text x="385" y="199" class="b m" text-anchor="start">most work, by domain</text>
+<rect x="299" y="220" width="262" height="36" rx="10" fill="#0d1117" stroke="#3d444d" stroke-width="1.5"/>
+<text x="313" y="243" class="b" text-anchor="start" font-weight="600">Opus</text>
+<text x="385" y="243" class="b m" text-anchor="start">hard bugs, security</text>
+<text x="430.0" y="296" class="b m" text-anchor="middle">Each has its own skill menu and context cap.</text>
+<text x="430.0" y="318" class="b m" text-anchor="middle">Near the cap it hands off to a fresh worker.</text>
+<path d="M575 175L621 175" stroke="#3fb950" stroke-width="2" fill="none" marker-end="url(#h-green)"/>
+<rect x="625" y="80" width="160" height="190" rx="10" fill="#0f2d19" stroke="#3fb950" stroke-width="1.5"/>
+<text x="643" y="114" class="t" text-anchor="start">Review</text>
+<text x="643" y="146" class="b m" text-anchor="start">Gets the artifact,</text>
+<text x="643" y="168" class="b m" text-anchor="start">not the conclusion,</text>
+<text x="643" y="190" class="b m" text-anchor="start">and tries to</text>
+<text x="643" y="212" class="b m" text-anchor="start">refute it</text>
+<text x="643" y="252" class="mono" text-anchor="start">review-worker</text>
+<path d="M785 175L821 175" stroke="#ab7df8" stroke-width="2" fill="none" marker-end="url(#h-purple)"/>
+<rect x="825" y="80" width="150" height="190" rx="10" fill="#24183f" stroke="#ab7df8" stroke-width="1.5"/>
+<text x="843" y="114" class="t" text-anchor="start">Wrap-up</text>
+<text x="843" y="146" class="b m" text-anchor="start">You asked</text>
+<text x="843" y="168" class="b m" text-anchor="start">Result</text>
+<text x="843" y="190" class="b m" text-anchor="start">State now</text>
+<text x="843" y="212" class="b m" text-anchor="start">Needs you</text>
+<text x="843" y="252" class="mono" text-anchor="start">Stop hook</text>
+<rect x="25" y="345" width="950" height="140" rx="10" fill="#2d1a0b" stroke="#f0883e" stroke-width="1.5"/>
+<text x="43" y="377" class="t" text-anchor="start">Usage guard</text>
+<text x="157" y="377" class="b m" text-anchor="start">runs around every tool call</text>
+<rect x="43" y="397" width="200" height="70" rx="10" fill="#0d1117" stroke="#f0883e" stroke-width="1.5"/>
+<text x="143.0" y="427" class="b" text-anchor="middle">Reads 5-hour and</text>
+<text x="143.0" y="449" class="b" text-anchor="middle">weekly usage</text>
+<path d="M245 432L276 432" stroke="#f0883e" stroke-width="2" fill="none" marker-end="url(#h-orange)"/>
+<rect x="279" y="397" width="200" height="70" rx="10" fill="#0d1117" stroke="#f0883e" stroke-width="1.5"/>
+<text x="379.0" y="427" class="b" text-anchor="middle">At 90% or 95%: no new</text>
+<text x="379.0" y="449" class="b" text-anchor="middle">workers, handoff note</text>
+<path d="M481 432L512 432" stroke="#f0883e" stroke-width="2" fill="none" marker-end="url(#h-orange)"/>
+<rect x="515" y="397" width="200" height="70" rx="10" fill="#0d1117" stroke="#f0883e" stroke-width="1.5"/>
+<text x="615.0" y="427" class="b" text-anchor="middle">The cq queue holds</text>
+<text x="615.0" y="449" class="b" text-anchor="middle">the rest of the work</text>
+<path d="M717 432L748 432" stroke="#f0883e" stroke-width="2" fill="none" marker-end="url(#h-orange)"/>
+<rect x="751" y="397" width="200" height="70" rx="10" fill="#0d1117" stroke="#f0883e" stroke-width="1.5"/>
+<text x="851.0" y="427" class="b" text-anchor="middle">After the reset, a new run</text>
+<text x="851.0" y="449" class="b" text-anchor="middle">starts from the note</text>
+<path d="M851.0 467L851.0 515L12 515L12 230L21 230" stroke="#f0883e" stroke-width="2" fill="none" stroke-dasharray="6 5" marker-end="url(#h-orange)"/>
+<rect x="410" y="503" width="180" height="24" fill="#0d1117"/>
+<text x="500" y="520" class="b m" text-anchor="middle">carries on the work</text>
+</svg>
