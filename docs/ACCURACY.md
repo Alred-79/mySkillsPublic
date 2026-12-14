@@ -113,3 +113,4 @@ Found by an adversarial review; each has a test in `harness/guard/tests.py`.
 | install.py | A rerun of uninstall leaves `CLAUDE.md` as it was | A rerun after the rules block was gone added a blank line | Text compared and written trimmed in both cases |
 | install.py | Uninstall removes only what it added | It deletes `<config>/harness`, so a folder of that name that was already there would have been lost | A first install refuses a non-empty `harness/` it did not make |
 
+| guard/cq | A status line decides what happens to a job | `STATUS: HANDOFF` anywhere in a reply saved the whole reply as the next run's note, so a line quoted from a log could start a follow-up | Only the last line counts; the status line is not saved; the note is passed on as a record, not as instructions |
