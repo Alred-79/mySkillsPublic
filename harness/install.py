@@ -213,6 +213,7 @@ class Install:
             f.write('#!/bin/sh\n# Main thread = orchestrator agent, compacting at 400k tokens.\n'
                     f'{env}exec claude --agent orchestrator --autocompact 400000 "$@"\n')
         os.chmod(launcher, 0o755)
+        self.cheap_launcher(env)
         with open(os.path.join(REPO, 'harness', 'launchd', 'local.claude-queue.plist.template')) as f:
             plist = f.read()
         path_env = os.pathsep.join(p for p in [os.path.dirname(shutil.which('claude') or ''), '/usr/local/bin',
@@ -223,6 +224,23 @@ class Install:
         os.makedirs(os.path.join(self.h, 'launchd'), exist_ok=True)
         with open(os.path.join(self.h, 'launchd', 'local.claude-queue.plist'), 'w') as f:
             f.write(plist)
+
+    def cheap_launcher(self, env):
+        """A low-cost chat session (about 3k tokens at first load). It loads no user settings, so it gets its prompt and tools as flags."""
+        with open(os.path.join(REPO, 'agents', 'cheap-agent.md')) as f:
+            _, head, body = f.read().split('---\n', 2)
+        meta = dict(line.split(': ', 1) for line in head.splitlines())
+        prompt = os.path.join(self.h, 'cheap-agent-prompt.md')
+        with open(prompt, 'w') as f:
+            f.write(body.lstrip())
+        launcher = os.path.join(self.h, 'bin', 'cheap-agent')
+        with open(launcher, 'w') as f:
+            f.write('#!/bin/sh\n# Low-cost chat, about 3k tokens at first load: no user settings, hooks, plugins, MCP servers, skills or memory.\n'
+                    f'{env}export CLAUDE_CODE_DISABLE_AUTO_MEMORY=1\n'
+                    f'exec claude --model {meta["model"]} --system-prompt-file "{prompt}" \\\n'
+                    f'  --tools "{meta["tools"].replace(" ", "")}" \\\n'
+                    '  --setting-sources project --strict-mcp-config --disable-slash-commands "$@"\n')
+        os.chmod(launcher, 0o755)
 
     def skills(self):
         root = os.path.join(self.cfg, 'skills')

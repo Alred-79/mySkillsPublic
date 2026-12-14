@@ -15,9 +15,9 @@ Everything is recorded in `<config>/harness/manifest.json`. On the first run, `s
 
 | Where | What |
 |---|---|
-| `agents/` | 14 workers and the orchestrator from `agents/`, plus agents with frontmatter from skill folders (adversarial-verifier, learn-ledger-examiner, learn-ledger-distiller). A file of yours with the same name is moved to the backup and put back on uninstall. |
+| `agents/` | 14 workers, the orchestrator and `cheap-agent` from `agents/`, plus agents with frontmatter from skill folders (adversarial-verifier, learn-ledger-examiner, learn-ledger-distiller). A file of yours with the same name is moved to the backup and put back on uninstall. |
 | `skills/` | The 12 skills in this repo, without their `evals/` folders, plus the 5 in `third-party/`. |
-| `harness/` | Usage guard, routing and rules hooks, `rules/`, the `cq` job queue, `menus.py`, `bin/claude-orchestrator`, and a launchd plist for the queue (written, never loaded). |
+| `harness/` | Usage guard, routing and rules hooks, `rules/`, the `cq` job queue, `menus.py`, `bin/claude-orchestrator`, `bin/cheap-agent` (low-cost chat, about 3k tokens) with its `cheap-agent-prompt.md`, and a launchd plist for the queue (written, never loaded). |
 | `settings.json` | PreToolUse and PostToolUse hooks for the guard and router, SessionStart and SubagentStart hooks that add the rules, a Stop hook that asks once for a wrap-up after a long run, a status line (only if you have none), `autoCompactWindow: 400000`, and `skillOverrides` that list six skills by name only (a setting you already made wins). Your other keys and hooks are kept. |
 | `CLAUDE.md` | One marked block holding `harness/rules/shared.md`, the working style that sessions and workers both need. Text outside the block is untouched. |
 | Plugins | The plugins in `harness/plugins.json`, installed from their own marketplaces with `claude plugin install`. Failures are reported and skipped. |

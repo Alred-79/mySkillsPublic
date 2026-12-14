@@ -21,7 +21,8 @@ Which file does what, once installed:
     ├── rules/orchestrator.md  main session only: routing, review, wrap-up
     ├── rules/subagent.md      workers only: short returns, handoffs
     ├── guard/                 usage guard, router, job queue (cq), wrap-up hook
-    └── bin/claude-orchestrator  start a big job with an Opus coordinator
+    ├── bin/claude-orchestrator  start a big job with an Opus coordinator
+    └── bin/cheap-agent          low-cost Haiku chat, about 3k tokens
 ```
 
 Every file the installer touches, and why it is not a plugin: [docs/HARNESS.md](docs/HARNESS.md).
@@ -34,7 +35,7 @@ Every file the installer touches, and why it is not a plugin: [docs/HARNESS.md](
 | Sonnet | `worker-sonnet` (implementation), `engineering-worker`, `frontend-worker`, `data-worker`, `writing-worker`, `research-worker` (reports), `web-researcher` (lookups), `browser-worker`, `review-worker` (tries to refute results), `all-skills-worker` |
 | Opus | `worker-opus` (hard bugs, design), `security-worker` |
 
-`orchestrator` (Opus) is a fifteenth agent file: the coordinator that `claude-orchestrator` starts.
+`orchestrator` (Opus) is a fifteenth agent file: the coordinator that `claude-orchestrator` starts. `cheap-agent` (Haiku) is a sixteenth, not a worker: a low-cost chat for cheap usage, about 3k tokens at first load. `harness/bin/cheap-agent` starts it as a plain conversation with web search and file read, write and edit. It loads no user settings, so the usage guard does not run in it.
 
 ## Skills
 
