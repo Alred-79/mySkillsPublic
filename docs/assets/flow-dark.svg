@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 540" width="1000" height="540" role="img" aria-labelledby="t d">
 <title id="t">How one request moves through the harness</title>
-<desc id="d">Your request reaches the main session, which routes it to the cheapest worker that fits: Haiku, Sonnet or Opus, each with its own skill menu and context cap. The result goes to review-worker, then the run ends with a wrap-up. A usage guard checks every tool call; near the limit it blocks new workers, a handoff note is written and after the reset the cq queue starts a new run from that note.</desc>
+<desc id="d">Your request reaches the main session, which routes it to the cheapest worker that fits: Haiku, Sonnet or Opus, each with its own skill menu and context cap. The result goes to review-worker, and once all agents have finished the run ends with one summary of every request. A usage guard checks every tool call; near the limit it blocks new workers, a handoff note is written and after the reset the cq queue starts a new run from that note.</desc>
 <defs>
 <marker id="h-blue" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#4493f8"/></marker>
 <marker id="h-green" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#3fb950"/></marker>
@@ -45,10 +45,10 @@
 <path d="M785 175L821 175" stroke="#ab7df8" stroke-width="2" fill="none" marker-end="url(#h-purple)"/>
 <rect x="825" y="80" width="150" height="190" rx="10" fill="#24183f" stroke="#ab7df8" stroke-width="1.5"/>
 <text x="843" y="114" class="t" text-anchor="start">Wrap-up</text>
-<text x="843" y="146" class="b m" text-anchor="start">You asked</text>
-<text x="843" y="168" class="b m" text-anchor="start">Result</text>
-<text x="843" y="190" class="b m" text-anchor="start">State now</text>
-<text x="843" y="212" class="b m" text-anchor="start">Needs you</text>
+<text x="843" y="146" class="b m" text-anchor="start">After all agents</text>
+<text x="843" y="168" class="b m" text-anchor="start">finish, one</text>
+<text x="843" y="190" class="b m" text-anchor="start">summary of your</text>
+<text x="843" y="212" class="b m" text-anchor="start">requests</text>
 <text x="843" y="252" class="mono" text-anchor="start">Stop hook</text>
 <rect x="25" y="345" width="950" height="140" rx="10" fill="#2d1a0b" stroke="#f0883e" stroke-width="1.5"/>
 <text x="43" y="377" class="t" text-anchor="start">Usage guard</text>

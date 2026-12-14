@@ -2,26 +2,11 @@
 
 A Claude Code harness built on [superpowers](https://github.com/obra/superpowers) and on skills from [Matt Pocock](https://github.com/mattpocock/skills), [Everything Claude Code](https://github.com/affaan-m/everything-claude-code) (ECC) and [Trail of Bits](https://github.com/trailofbits/skills), with 14 specialized workers and 12 skills of its own. Each of those 12 ships its own eval cases (not yet run).
 
-One script installs it. Another takes it out again.
-
-## Install
-
-```sh
-git clone https://github.com/Alred-79/mySkillsPublic.git
-cd mySkillsPublic
-./install.sh        # into ~/.claude, or $CLAUDE_CONFIG_DIR if set
-./uninstall.sh      # remove what install.sh added
-```
-
-Start a new Claude Code session to pick up the changes. Both scripts take `--config-dir DIR`, so you can try the harness in a scratch folder first. `--skip-plugins` leaves out the third-party plugins. Before its first edit, the installer copies your `settings.json` and `CLAUDE.md` to a backup folder.
-
-Queued jobs run only while the queue scheduler is loaded. The installer prints the `launchctl` command for macOS; elsewhere, run `cq tick` from cron every 5 minutes.
-
 ## How the pieces fit
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/assets/flow-dark.svg">
-  <img src="docs/assets/flow-light.svg" width="100%" alt="One request moving through the harness. The main session routes it to the cheapest worker that fits (Haiku, Sonnet or Opus, each with its own skill menu and context cap). The result goes to review-worker, then a Stop hook asks for a wrap-up. Underneath, a usage guard checks every tool call. Near the limit it blocks new workers, a handoff note is written, and after the reset the cq queue starts a new run from that note.">
+  <img src="docs/assets/flow-light.svg" width="100%" alt="One request moving through the harness. The main session routes it to the cheapest worker that fits (Haiku, Sonnet or Opus, each with its own skill menu and context cap). The result goes to review-worker, and once all agents have finished, a Stop hook asks for one summary of every request. Underneath, a usage guard checks every tool call. Near the limit it blocks new workers, a handoff note is written, and after the reset the cq queue starts a new run from that note.">
 </picture>
 
 Which file does what, once installed:
@@ -102,3 +87,16 @@ Also installed:
 This repo is [MIT](LICENSE). The skills in [third-party/](third-party/) are copied unchanged from [mattpocock/skills](https://github.com/mattpocock/skills) (MIT, Matt Pocock) and [affaan-m/everything-claude-code](https://github.com/affaan-m/everything-claude-code) (MIT, Affaan Mustafa). Each folder keeps its author's LICENSE, and [third-party/README.md](third-party/README.md) records the source commits. Plugins install from their authors under their own licences: superpowers (MIT), Anthropic's plugins (Apache-2.0 marketplace) and Trail of Bits (CC-BY-SA-4.0). See [docs/HARNESS.md](docs/HARNESS.md).
 
 Editing this repo? Start with [CLAUDE.md](CLAUDE.md).
+
+## Install
+
+```sh
+git clone https://github.com/Alred-79/mySkillsPublic.git
+cd mySkillsPublic
+./install.sh        # into ~/.claude, or $CLAUDE_CONFIG_DIR if set
+./uninstall.sh      # remove what install.sh added
+```
+
+Start a new Claude Code session to pick up the changes. Both scripts take `--config-dir DIR`, so you can try the harness in a scratch folder first. `--skip-plugins` leaves out the third-party plugins. Before its first edit, the installer copies your `settings.json` and `CLAUDE.md` to a backup folder.
+
+Queued jobs run only while the queue scheduler is loaded. The installer prints the `launchctl` command for macOS; elsewhere, run `cq tick` from cron every 5 minutes.
